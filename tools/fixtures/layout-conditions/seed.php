@@ -5,8 +5,8 @@
  * Idempotent: reads manifest.php, upserts by fixture slug (post_name). Safe to
  * re-run.
  *
- * Run (from the wp-litespeed env; path shown is the container mount):
- *   bin/wp.sh <site> eval-file /plugins/bws-generate-layout-conditions/tools/fixtures/layout-conditions/seed.php
+ * Run (from the wp-litespeed env):
+ *   bin/seed.sh <site> layout-conditions
  *
  * No schema.php and no mu-plugin stub: every post type and meta key this
  * blueprint writes is registered by core, GP Premium or GB Pro, so there is

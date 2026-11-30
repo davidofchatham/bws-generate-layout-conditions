@@ -41,7 +41,9 @@ step(){ echo -e "\n=== ${1} ==="; }
 suite(){ step "${1}"; bash bin/wp.sh "${SITE}" eval-file "${TOOLS}/${1}"; }
 
 suite probes/upstream-surface.php
-suite fixtures/layout-conditions/seed.php
+# Through seed.sh, not eval-file: only it runs the env's manifest and `uses` checks.
+step fixtures/layout-conditions/seed.php
+bash bin/seed.sh "${SITE}" layout-conditions
 suite fixtures/layout-conditions/verify.php
 suite fixtures/layout-conditions/seam-fidelity.php
 suite fixtures/layout-conditions/poisoned-signal.php
