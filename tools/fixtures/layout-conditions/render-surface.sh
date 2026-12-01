@@ -29,8 +29,8 @@
 #   tools/fixtures/layout-conditions/render-surface.sh --site layout-conditions
 #
 # Run from the wp-litespeed env root (it shells out to docker compose there), or
-# pass --env-root. Preconditions: layout-conditions seeded at blueprint v9 (v8 used the old
-# prefix and a foreign archive) — earlier
+# pass --env-root. Preconditions: layout-conditions seeded at blueprint v10 (v9 has no
+# Content Template row; v8 used the old prefix and a foreign archive) — earlier
 # fixtures cannot support these assertions (v1: no featured image, no nav menus,
 # Menu Plus mobile header never enabled; v2: no thumbnail on the two nav-toggle
 # pages, which makes T10's over-suppression checks vacuous; v3: no archive
@@ -732,11 +732,22 @@ esac
 #   lc-page-hero                active         not active   (relocation)
 #   lc-page-featured-kill       active         not active   (kill switch)
 #   /category/lc-archive/          active         not active   (off singular)
+#   lc-page-content-template    active         ACTIVE       (KNOWN-WRONG, V34 5c)
+#
+# lc-page-content-template is new at v10 (issue #7) and is the one row whose
+# expected answer is wrong on purpose. A Content Template skips the template part
+# that the inside-content position fires from, so GP draws nothing, but the image
+# callback stays attached and the slot rule reports the slot active. V34 part 5c
+# records why that gap is accepted rather than closed. The row asserts the wrong
+# answer so the gap stays visible, and fails if it closes with no change here,
+# because then something upstream moved and V34 5c needs re-measuring. Its markers
+# live in the Content Template's own content, since the page body never renders.
 #
 # lc-page-featured-kill is new at v8 and is the case nothing covered: a Layout
 # Element switches the image off on a singular page and NOTHING draws one in its
-# place. Every other route to "slot not active" pairs the removal with a hero or
-# a Content Template, so until now the rule's reason for existing was untested.
+# place. Every other route to "slot not active" pairs the removal with a hero, so
+# until now the rule's reason for existing was untested. (A Content Template is
+# not such a route: it removes no callback, which is the v10 row below.)
 # That is also why the GP-side assertion below matters — the page carries a
 # thumbnail, so the absence of a page-header-image wrapper is the observation
 # that GP really does leave the slot empty there, rather than the default state
@@ -773,6 +784,15 @@ case "${KILL}" in
     *) err 'lc-page-featured-kill response is not complete HTML — refusing to assert against a truncated body' ;;
 esac
 
+CT=$(fetch 'lc-page-content-template' || true)
+
+[ -n "${CT}" ] || err "empty response for lc-page-content-template — reseed layout-conditions (blueprint v10). Every assertion on that row would pass vacuously."
+
+case "${CT}" in
+    *'</html>'*) ok "lc-page-content-template is a complete HTML document ($(printf '%s' "${CT}" | wc -c) bytes)" ;;
+    *) err 'lc-page-content-template response is not complete HTML — refusing to assert against a truncated body' ;;
+esac
+
 # The thumbnails, read from the response rather than trusted. GP renders no
 # page-header-image on a page with no featured image under ANY configuration, so
 # without this the two "GP draws nothing here" observations below would be true of
@@ -783,7 +803,7 @@ esac
 # whether or not the image renders and needs no other plugin. Matched as a class
 # token so a CSS selector in the head cannot satisfy it. verify.php §8 checks the
 # cause (has_post_thumbnail); this checks it reached the request.
-for pair in 'KILL:lc-page-featured-kill' 'HERO:lc-page-hero'; do
+for pair in 'KILL:lc-page-featured-kill' 'HERO:lc-page-hero' 'CT:lc-page-content-template'; do
     var="${pair%%:*}"
     label="${pair#*:}"
     body="${!var}"
@@ -794,18 +814,29 @@ for pair in 'KILL:lc-page-featured-kill' 'HERO:lc-page-hero'; do
     esac
 done
 
-# Liveness for all five rows. Hard-abort, not FAIL: a row whose content never
+# Liveness for all six rows. Hard-abort, not FAIL: a row whose content never
 # rendered invalidates that row entirely rather than producing one bad result.
-for pair in 'BASELINE:lc-page-baseline' 'FEATURED:lc-page-metabox-featured' 'HERO:lc-page-hero' 'KILL:lc-page-featured-kill' 'ARCHIVE:/category/lc-archive/'; do
+for pair in 'BASELINE:lc-page-baseline' 'FEATURED:lc-page-metabox-featured' 'HERO:lc-page-hero' 'KILL:lc-page-featured-kill' 'ARCHIVE:/category/lc-archive/' 'CT:lc-page-content-template'; do
     var="${pair%%:*}"
     label="${pair#*:}"
     body="${!var}"
 
     case "${body}" in
         *'lc-marker-control'*) ok "${label}: unconditioned marker renders (the row's content reached the response)" ;;
-        *) err "${label} does not render lc-marker-control, so nothing on this page is conditioned on anything and every absence check below would pass vacuously. On the four pages the markers live in post_content — reseed layout-conditions. On the archive they come from lc-el-block-archive-markers; check its _generate_hook and its taxonomy:category lc-archive display condition." ;;
+        *) err "${label} does not render lc-marker-control, so nothing on this page is conditioned on anything and every absence check below would pass vacuously. On the four other pages the markers live in post_content — reseed layout-conditions. On the archive they come from lc-el-block-archive-markers; check its _generate_hook and its taxonomy:category lc-archive display condition. On lc-page-content-template they come from lc-el-content-template; check its _generate_block_type and its post:page display condition (verify.php §8)." ;;
     esac
 done
+
+# The Content Template row's shape, proven before anything is read off it. Its
+# markers are in the template, so the control above proves the template RENDERED.
+# This proves it also REPLACED the template part: the page's own body is the part
+# GP skips, and the call site for the inside-content image goes with it. If the
+# body renders, the template is drawing beside the part rather than instead of it,
+# and the row is not exhibiting V34 5c at all.
+case "${CT}" in
+    *'lc-content-template-page-body'*) err 'lc-page-content-template renders its own post_content, so the Content Template did not replace the template part (generate_do_template_part returned true). The row is not exhibiting V34 5c; check lc-el-content-template and GP Premium'"'"'s do_template_part().' ;;
+    *) ok 'content-template page: the page body is skipped — the template replaced the part the inside-content image fires from' ;;
+esac
 
 # --- Row 1: baseline. Both rules active. The control for all eight absences. ---
 case "${BASELINE}" in
@@ -887,6 +918,26 @@ esac
 case "${ARCHIVE}" in
     *'lc-marker-slot-active'*) bad 'archive: the featured_image_slot_active block renders off singular. GP'"'"'s singular image slot does not exist on an archive, so the rule is a constant false there (V34 part 3) — item images inside loop cards are a different, item-level surface and out of remit.' ;;
     *) ok 'archive: featured_image_slot_active block is HIDDEN — the singular slot does not exist off singular (V34)' ;;
+esac
+
+# --- Row 6: Content Template. The accepted gap, asserted wrong on purpose. ---
+# The GP-side half first, because it is what makes the slot answer below WRONG
+# rather than merely surprising: the page has a thumbnail and the image callback
+# is attached, yet GP draws nothing, because the do_action it hangs off was inside
+# the skipped part.
+case "${CT}" in
+    *${IMG_CLASS}*) bad 'content-template page renders a page-header-image wrapper. The template part GP skips is where the inside-content position fires, so either section 0'"'"'s position pin no longer holds or GP now fires that hook outside the part. Either way the row no longer exhibits V34 5c; re-measure before trusting the KNOWN-WRONG assertion below.' ;;
+    *) ok 'content-template page: no page-header-image wrapper — GP draws nothing here, with the callback still attached' ;;
+esac
+
+case "${CT}" in
+    *'lc-marker-image-active'*) ok 'content-template page: featured_image_active block RENDERS — nothing sets the per-post toggle' ;;
+    *) bad 'content-template page: the featured_image_active block is hidden, but nothing on this page sets the per-post toggle. A Content Template has no featured-image setting of its own, so this rule has no source to read here.' ;;
+esac
+
+case "${CT}" in
+    *'lc-marker-slot-active'*) ok 'KNOWN-WRONG (V34 5c, accepted): featured_image_slot_active block RENDERS while GP draws nothing. The callback is attached and its call site is gone; the author-side fix is a Layout Element disabling the featured image on the same pages.' ;;
+    *) bad 'content-template page: the featured_image_slot_active block is HIDDEN. That is the right answer, and nothing in this plugin was changed to produce it, so GP or GP Premium changed how a Content Template interacts with the image callbacks. Re-measure and revise V34 5c, then flip this assertion.' ;;
 esac
 
 # ---------------------------------------------------------------------------

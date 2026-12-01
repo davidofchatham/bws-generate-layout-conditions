@@ -57,7 +57,7 @@ $lc_marker_blocks = '<!-- wp:paragraph --><p>lc-marker-control</p><!-- /wp:parag
 
 return array(
 	'blueprint' => 'layout-conditions',
-	'version'   => 9,
+	'version'   => 10,
 
 	// Composes on nothing; declared so the env's manifest check can see it.
 	'composes_on' => null,
@@ -354,7 +354,8 @@ return array(
 		// featured image here?", and the interesting answer is NO on a singular
 		// page where the post setting says the image is ACTIVE. Every other route
 		// to that state pairs the removal with something that draws an image in
-		// its place: a Page Hero (lc-page-hero) or a Content Template. This is the
+		// its place: a Page Hero (lc-page-hero). A Content Template is not such a
+		// route, since it removes no callback (lc-el-content-template). This is the
 		// bare case — the callbacks are gone and NOTHING replaces them, which is
 		// what a Layout Element's "Disable featured image" toggle does on a real
 		// site and what no deployed instance in the survey exhibited.
@@ -605,6 +606,44 @@ return array(
 			),
 			'post_content' => '<!-- wp:paragraph --><p>lc-page-hero-element</p><!-- /wp:paragraph -->',
 		),
+
+		// --- Content Template (v10, issue #7, V34 part 5c) -------------------
+		// The relocation that removes the CALL SITE rather than the callback.
+		// A content template registers a `generate_do_template_part` filter
+		// (class-block.php:177) that makes GP skip get_template_part() entirely
+		// (theme-functions.php:562). The pinned inside-content image position
+		// fires `generate_before_content` from inside content-page.php, so the
+		// do_action goes with the skipped part while the image callback stays
+		// attached. The slot rule then reports active with nothing drawn: the
+		// accepted gap V34 5c records, and the one row of render-surface.sh §9
+		// whose expected answer is wrong on purpose.
+		//
+		// NO Layout Element beside it, deliberately. One disabling the featured
+		// image on the same page is the author-side fix, and it would make the
+		// rule correct and the row stop exhibiting the gap.
+		//
+		// The markers live HERE, not in the page body. The template renders its
+		// own content at `generate_before_do_template_part` and the page's
+		// post_content never reaches the response, so markers on the page would
+		// be absent for a reason no rule had anything to do with.
+		//
+		// No `_generate_hook`: `content-template` is one of the types the
+		// loader's switch resolves a hook for (class-block.php:128). No
+		// `_generate_post_loop_item_display` either, so
+		// should_render_content_template() renders it unconditionally.
+		'lc-el-content-template' => array(
+			'post_title'  => 'LC: Content Template — replaces the template part, image toggle untouched',
+			'post_name'   => 'lc-el-content-template',
+			'post_status' => 'publish',
+			'meta'        => array(
+				'_generate_element_type' => 'block',
+				'_generate_block_type'   => 'content-template',
+			),
+			'display_conditions' => array(
+				array( 'rule' => 'post:page', 'object' => '{{lc-page-content-template}}' ),
+			),
+			'post_content' => $lc_marker_blocks,
+		),
 	),
 
 	// -----------------------------------------------------------------------
@@ -681,9 +720,9 @@ return array(
 
 		// --- The kill switch (v8, issue #5) ---------------------------------
 		// A singular page where a Layout Element switches the featured image off
-		// and NOTHING draws one in its place — no Page Hero, no Content Template,
-		// no second element. The one combination no fixture and no deployed site
-		// exhibited, and the case the slot rule exists to serve.
+		// and NOTHING draws one in its place — no Page Hero, no second element.
+		// The one combination no fixture and no deployed site exhibited, and the
+		// case the slot rule exists to serve.
 		//
 		// The thumbnail is what makes it falsifiable: GP would render a
 		// page-header-image here if the element were not applying, so the absence
@@ -701,6 +740,21 @@ return array(
 			'post_name'      => 'lc-page-featured-kill',
 			'featured_image' => true,
 			'post_content'   => $lc_marker_blocks,
+		),
+
+		// --- The Content Template row (v10, issue #7) -----------------------
+		// Target of lc-el-content-template. The thumbnail is load-bearing for the
+		// same reason as on the kill switch: without one, "GP draws nothing here"
+		// is true under any configuration.
+		//
+		// The body is a SENTINEL, not markers. The template replaces the part
+		// that would render it, so render-surface.sh §9 asserts it ABSENT, which
+		// is the observation that the call site really is gone.
+		'lc-page-content-template' => array(
+			'post_title'     => 'LC: Content Template (slot reported active, nothing drawn)',
+			'post_name'      => 'lc-page-content-template',
+			'featured_image' => true,
+			'post_content'   => '<!-- wp:paragraph --><p>lc-content-template-page-body</p><!-- /wp:paragraph -->',
 		),
 
 		// --- Per-post metabox layer (V24/V25 CSS-neutralize surface) -------
