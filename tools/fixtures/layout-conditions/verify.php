@@ -552,6 +552,7 @@ $marker_carriers = array(
 	'page:lc-page-hero'                => $page_ids['lc-page-hero'] ?? 0,
 	'page:lc-page-featured-kill'       => $page_ids['lc-page-featured-kill'] ?? 0,
 	'element:lc-el-block-archive-markers' => $element_ids['lc-el-block-archive-markers'] ?? 0,
+	'element:lc-el-content-template'      => $element_ids['lc-el-content-template'] ?? 0,
 );
 
 foreach ( $marker_carriers as $label => $carrier_id ) {
@@ -596,7 +597,7 @@ foreach ( $marker_carriers as $label => $carrier_id ) {
 // kill switch: both assert the absence of a wrapper GP would otherwise draw.
 $kill_page_id = $page_ids['lc-page-featured-kill'] ?? 0;
 
-foreach ( array( 'lc-page-featured-kill', 'lc-page-hero' ) as $thumb_slug ) {
+foreach ( array( 'lc-page-featured-kill', 'lc-page-hero', 'lc-page-content-template' ) as $thumb_slug ) {
 	$thumb_id = $page_ids[ $thumb_slug ] ?? 0;
 
 	if ( ! $thumb_id ) {
@@ -607,6 +608,53 @@ foreach ( array( 'lc-page-featured-kill', 'lc-page-hero' ) as $thumb_slug ) {
 	has_post_thumbnail( $thumb_id )
 		? $ok( "{$thumb_slug} carries a thumbnail — GP would draw an image here if nothing removed its callbacks" )
 		: $bad( "{$thumb_slug} has NO thumbnail — the \"GP leaves the slot empty\" assertion in render-surface.sh §9 would pass against a page that renders no image under any configuration. Reseed layout-conditions." );
+}
+
+// The Content Template (v10, issue #7) is a real content template, and applies to
+// its page and not to the baseline.
+//
+// Both fail silently. A wrong `_generate_block_type` loads the element as some
+// other type, which registers no generate_do_template_part filter, so GP renders
+// the part, draws the image, and the §9 row stops exhibiting V34 5c. A display
+// condition that misses its page does the same. Applying to the baseline would
+// swallow the image on the control every §9 absence check is read against.
+//
+// Before the kill switch, because show_data() under with_page() fires `wp`, and
+// the kill switch's removals must stay the last thing this process inherits.
+if ( ! class_exists( 'GeneratePress_Conditions' ) ) {
+	$bad( 'GeneratePress_Conditions ABSENT — cannot verify the Content Template applies' );
+} else {
+	$ct_id      = $element_ids['lc-el-content-template'] ?? 0;
+	$ct_page_id = $page_ids['lc-page-content-template'] ?? 0;
+
+	if ( ! $ct_id || ! $ct_page_id ) {
+		$bad( 'lc-el-content-template or lc-page-content-template MISSING — reseed layout-conditions' );
+	} else {
+		$ct_type = get_post_meta( $ct_id, '_generate_block_type', true );
+
+		'content-template' === $ct_type
+			? $ok( "lc-el-content-template is a content-template (GP registers its generate_do_template_part filter)" )
+			: $bad( sprintf(
+				'lc-el-content-template _generate_block_type is %s — expected \'content-template\'. Any other type registers no generate_do_template_part filter, so GP renders the part and draws the image, and §9\'s Content Template row exhibits nothing.',
+				var_export( $ct_type, true )
+			) );
+
+		$ct_conditions = function () use ( $ct_id ) {
+			return (bool) GeneratePress_Conditions::show_data(
+				get_post_meta( $ct_id, '_generate_element_display_conditions', true ) ?: array(),
+				get_post_meta( $ct_id, '_generate_element_exclude_conditions', true ) ?: array(),
+				get_post_meta( $ct_id, '_generate_element_user_conditions', true ) ?: array()
+			);
+		};
+
+		false === ( $page_ids['lc-page-baseline'] ? $with_page( $page_ids['lc-page-baseline'], $ct_conditions ) : null )
+			? $ok( 'Content Template does NOT apply on lc-page-baseline (the §9 control)' )
+			: $bad( 'Content Template applies on lc-page-baseline — it would skip the part the control page draws its image from.' );
+
+		true === $with_page( $ct_page_id, $ct_conditions )
+			? $ok( 'Content Template APPLIES on lc-page-content-template' )
+			: $bad( 'Content Template does NOT apply on lc-page-content-template — its display condition misses the page, so GP renders the part and the §9 row exhibits nothing. Same shape as B6.' );
+	}
 }
 
 // Does the kill switch apply to the request it targets — and only to it?

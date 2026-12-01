@@ -51,7 +51,7 @@ A `Progress:` line is allowed, but only for statements that stay true FOREVER on
 
 ## Trackers
 
-Accepted gaps carrying no item live in `architecture.md`: **Meaning B for the native title slot** ("Accepted gap: Meaning B has no signal, on any page type") and **V34 part 5(a)/(b)**, whose observability — not their behavior — is #8.
+Accepted gaps carrying no item live in `architecture.md`: **Meaning B for the native title slot** ("Accepted gap: Meaning B has no signal, on any page type"), **V34 part 5(a)/(b)**, whose observability — not their behavior — is #8, and **V34 part 5(c)**, accepted by #7 and fixtured since blueprint v10.
 
 ### Test coverage
 
