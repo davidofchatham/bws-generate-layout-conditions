@@ -27,7 +27,7 @@
  * WHAT THIS FILE CANNOT COVER: rendered output. Whether GP actually emits
  * `#mobile-header`, or whether CSS-neutralize re-exposes it (V24/V25), is not
  * observable from wp-cli at any query state — those need a real HTTP request
- * (see the dcurl helper in the env's bin/smoke.sh).
+ * (render-surface.sh, through the env's bin/fetch.sh).
  */
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
