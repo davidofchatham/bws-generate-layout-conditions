@@ -29,8 +29,9 @@
 #   tools/fixtures/layout-conditions/render-surface.sh --site layout-conditions
 #
 # Run from the wp-litespeed env root (it shells out to docker compose there), or
-# pass --env-root. Preconditions: layout-conditions seeded at blueprint v10 (v9 has no
-# Content Template row; v8 used the old prefix and a foreign archive) — earlier
+# pass --env-root. Preconditions: layout-conditions seeded at blueprint v11 (v10 has no
+# lc-post-baseline row; v9 has no Content Template row; v8 used the old prefix and a
+# foreign archive) — earlier
 # fixtures cannot support these assertions (v1: no featured image, no nav menus,
 # Menu Plus mobile header never enabled; v2: no thumbnail on the two nav-toggle
 # pages, which makes T10's over-suppression checks vacuous; v3: no archive
@@ -736,6 +737,8 @@ KILL=$(fetch 'lc-page-featured-kill')
 
 CT=$(fetch 'lc-page-content-template')
 
+POST=$(fetch 'lc-post-baseline')
+
 # The thumbnails, read from the response rather than trusted. GP renders no
 # page-header-image on a page with no featured image under ANY configuration, so
 # without this the two "GP draws nothing here" observations below would be true of
@@ -746,7 +749,7 @@ CT=$(fetch 'lc-page-content-template')
 # whether or not the image renders and needs no other plugin. Matched as a class
 # token so a CSS selector in the head cannot satisfy it. verify.php §8 checks the
 # cause (has_post_thumbnail); this checks it reached the request.
-for pair in 'KILL:lc-page-featured-kill' 'HERO:lc-page-hero' 'CT:lc-page-content-template'; do
+for pair in 'KILL:lc-page-featured-kill' 'HERO:lc-page-hero' 'CT:lc-page-content-template' 'POST:lc-post-baseline'; do
     var="${pair%%:*}"
     label="${pair#*:}"
     body="${!var}"
@@ -757,9 +760,9 @@ for pair in 'KILL:lc-page-featured-kill' 'HERO:lc-page-hero' 'CT:lc-page-content
     esac
 done
 
-# Liveness for all six rows. Hard-abort, not FAIL: a row whose content never
+# Liveness for every row. Hard-abort, not FAIL: a row whose content never
 # rendered invalidates that row entirely rather than producing one bad result.
-for pair in 'BASELINE:lc-page-baseline' 'FEATURED:lc-page-metabox-featured' 'HERO:lc-page-hero' 'KILL:lc-page-featured-kill' 'ARCHIVE:/category/lc-archive/' 'CT:lc-page-content-template'; do
+for pair in 'BASELINE:lc-page-baseline' 'FEATURED:lc-page-metabox-featured' 'HERO:lc-page-hero' 'KILL:lc-page-featured-kill' 'ARCHIVE:/category/lc-archive/' 'CT:lc-page-content-template' 'POST:lc-post-baseline'; do
     var="${pair%%:*}"
     label="${pair#*:}"
     body="${!var}"
@@ -790,6 +793,28 @@ esac
 case "${BASELINE}" in
     *'lc-marker-slot-active'*) ok 'baseline: block conditioned on featured_image_slot_active RENDERS (GP is drawing the image)' ;;
     *) bad 'baseline: the featured_image_slot_active block is MISSING while GP demonstrably draws the image here (section 0 pins the blog path live). The slot rule is reading false on a page where the slot is active — check the five callbacks in is_featured_image_slot_active() against the live render path.' ;;
+esac
+
+# The post baseline (v11, FW-7): the second control row, for a post rather than a
+# page. Same two presences, and the image inside #content, which is where the Blog
+# path draws it. render-theme-path.sh reads the same fixture with the module off.
+case "${POST}" in
+    *'lc-marker-image-active'*) ok 'post baseline: block conditioned on featured_image_active RENDERS' ;;
+    *) bad 'post baseline: the featured_image_active block is MISSING on a post with nothing configured.' ;;
+esac
+
+case "${POST}" in
+    *'lc-marker-slot-active'*) ok 'post baseline: block conditioned on featured_image_slot_active RENDERS (GP is drawing the image)' ;;
+    *) bad 'post baseline: the featured_image_slot_active block is MISSING while GP draws the image on a post. The slot rule reads false where the slot is active — check the three Blog-module callbacks in is_featured_image_slot_active() against a post.' ;;
+esac
+
+case "${POST}" in
+    *${IMG_CLASS}*)
+        case "${POST%%${IMG_CLASS}*}" in
+            *'id="content"'*) ok 'post baseline: the featured image renders inside #content, the Blog-module path' ;;
+            *) bad 'post baseline: the featured image renders OUTSIDE #content, so the theme path is live on a post while section 0 says the Blog module is.' ;;
+        esac ;;
+    *) bad 'post baseline: no page-header-image wrapper on a post that has a thumbnail — GP is drawing nothing, so the slot answer above was read against nothing.' ;;
 esac
 
 # --- Row 2: the per-post toggle. The authoring workflow, end to end. --------

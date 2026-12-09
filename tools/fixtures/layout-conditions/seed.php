@@ -324,9 +324,16 @@ foreach ( $manifest['terms'] as $term ) {
 }
 
 foreach ( $manifest['posts'] as $slug => $post ) {
-	$id = $upsert( 'post', $post['post_name'], array( 'post_title' => $post['post_title'] ) );
+	$id = $upsert( 'post', $post['post_name'], array(
+		'post_title'   => $post['post_title'],
+		'post_content' => $resolve_content( $post['post_content'] ?? '' ),
+	) );
 
-	foreach ( $post['terms'] as $taxonomy => $term_slugs ) {
+	if ( ! empty( $post['featured_image'] ) ) {
+		set_post_thumbnail( $id, $ensure_attachment() );
+	}
+
+	foreach ( $post['terms'] ?? array() as $taxonomy => $term_slugs ) {
 		$assigned = wp_set_object_terms( $id, $term_slugs, $taxonomy );
 
 		if ( is_wp_error( $assigned ) ) {

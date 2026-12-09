@@ -100,6 +100,14 @@ foreach ( $manifest['pages'] as $slug => $page ) {
 	$id ? $ok( "page {$slug} (#{$id})" ) : $bad( "page {$slug} MISSING" );
 }
 
+$post_ids = array();
+
+foreach ( $manifest['posts'] as $slug => $post ) {
+	$id = $by_name( 'post', $post['post_name'] );
+	$post_ids[ $slug ] = $id;
+	$id ? $ok( "post {$slug} (#{$id})" ) : $bad( "post {$slug} MISSING" );
+}
+
 // GB Pro conditions (v8). Publish status is not cosmetic here either, and it
 // fails in the DANGEROUS direction: check_block_conditions() returns the block
 // content UNTOUCHED for any status other than publish
@@ -520,6 +528,7 @@ $marker_carriers = array(
 	'page:lc-page-metabox-featured'    => $page_ids['lc-page-metabox-featured'] ?? 0,
 	'page:lc-page-hero'                => $page_ids['lc-page-hero'] ?? 0,
 	'page:lc-page-featured-kill'       => $page_ids['lc-page-featured-kill'] ?? 0,
+	'post:lc-post-baseline'            => $post_ids['lc-post-baseline'] ?? 0,
 	'element:lc-el-block-archive-markers' => $element_ids['lc-el-block-archive-markers'] ?? 0,
 	'element:lc-el-content-template'      => $element_ids['lc-el-content-template'] ?? 0,
 );
