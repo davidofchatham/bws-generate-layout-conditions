@@ -45,7 +45,7 @@ $bad = function ( $msg ) use ( &$fail ) {
 	WP_CLI::log( '  FAIL  ' . $msg );
 };
 
-/** Assert a callable's parameter names, in order. Arity AND order are load-bearing (V4). */
+/** Assert a callable's parameter names, in order. Arity AND order are load-bearing. */
 $params_of = function ( ReflectionFunctionAbstract $m ) {
 	return array_map(
 		function ( $p ) { return $p->getName(); },

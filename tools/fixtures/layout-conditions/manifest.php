@@ -314,8 +314,8 @@ return array(
 		),
 
 		// --- Layout Element: header + footer disable (config-replay, V2) ---
-		// The layer config-replay actually reads. Scoped to one page so the
-		// replay query has a discriminating case.
+		// The layer config-replay actually reads. Scoped to one page so there is
+		// a discriminating case.
 		'lc-el-layout-header-footer' => array(
 			'post_title'  => 'LC: Layout — disable header + footer',
 			'post_name'   => 'lc-el-layout-header-footer',

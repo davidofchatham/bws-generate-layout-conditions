@@ -36,7 +36,7 @@ them. These fixtures make them falsifiable:
 | `lc-el-header-block` / `lc-el-footer-block` | V2 — a Block Element on `generate_header`/`generate_footer` unconditionally `remove_action`s the native construct, so hook-state reads "disabled" on every page carrying it. The poisoned signal config-replay exists to route around. |
 | `lc-el-layout-header-footer` | V2 — the config-replay layer itself. |
 | `lc-el-layout-featured-archive` | Since V21 this is a **regression guard**, not a detection fixture: the featured-image rule must report the image ACTIVE on `/category/lc-archive/` despite this element, because the non-singular replay (V22/T8) is reversed and the element's key is a relocation mechanism. Asserted by `render-surface.sh` §8 — an inverted assertion; the same fixture used to prove the opposite. **Inert from v1 to v3** — its condition object was the term slug where GP compares the term ID, so it never applied to any request (B6). Fixed at v4; `verify.php` §6 proves it applies, which is what keeps the §8 absence check honest. |
-| `lc-el-layout-excluded` | V4 — replay must pass all **three** condition metas to `show_data()`. Verified discriminating: display-only `true`, all-three `false`. A two-arg replay would report this page disabled. |
+| `lc-el-layout-excluded` | V4 — GP must not apply an element its exclude conditions knock out. Verified discriminating: `show_data()` on display alone is `true`, on all three condition metas `false`. `seam-fidelity.php` asserts the adapter does not list it. |
 | `lc-el-page-hero` | V21 — the Page Hero **Block Element** relocation (Hero embeds title/image, removing the hooks the Detector used to read). Since V21 it is a **regression guard for both halves**: title and image must both report active here, and `render-surface.sh` §8 asserts the image half on rendered output. **Inert from v1 to v6 (B9)** — it carried no `_generate_hook`, and `page-hero` is not one of the types GP resolves a hook for, so the loader returned before registering the element at all. It rendered nothing and removed nothing; the ambiguity it was written to characterize never occurred. Fixed at v7 with the value GP's own editor writes. Nothing caught it for six blueprint versions because no assertion read this page — existence, publish status and meta shape all passed. The other five content-title writers are **deliberately unread**, not uncovered — both signals stopped consulting the hook rather than detecting the writers, so the two toggle-less relocation paths (legacy Page Hero, the deprecated Page Header module) need no fixture. They would be needed only for a future Meaning-B rule, and the survey in `architecture.md` is the spec for that. |
 | `lc-el-layout-secondary-nav` | V32/T17 — the two claims under the secondary-nav config-replay that the fake structurally cannot check: that `_generate_disable_secondary_navigation` is the key GP's Layout Element actually writes (the metabox layer's key is `_generate-disable-secondary-nav` — different words, and a wrong one here is silently inert, B6's shape), and that one **unguarded** element reaches a singular page *and* an archive. Carries both display conditions for that reason. Added v5. |
 | `lc-el-layout-title-archive` | V31 — the one claim the PHPUnit fake structurally cannot test: that GP leaves the archive **heading** standing when a Layout Element disables the content title. The fake can encode that belief; only a rendered archive can falsify it. Targets `/category/lc-archive/`, the same archive as the featured-image fixture. Asserted by `render-surface.sh` §6, never from wp-cli. |
@@ -103,12 +103,7 @@ categories those sections already cover.
 
 **Mutation-checked ×6, one per fixture the ticket added or newly reads.** Dropping the condition from a seeded marker block fails 4 render assertions and 5 verify ones by name; pointing the kill switch at the per-post metabox key fails 2 and 1; removing the Page Hero's image toggle fails the hero row's two; removing the per-post toggle fails 4 (two of them in §1/§2, which is the point — the rows are not independent); stripping the archive marker element's `_generate_hook`, and dropping the baseline's marker blocks, each **hard-abort** the render suite. The `_generate_hook` one is worth reading twice: `verify.php` §6 still reports that element "applies on /category/lc-archive/", because `show_data()` knows nothing about whether GP ever registered the element. That is B9's exact shape, and it is why the render-side liveness control exists rather than being redundant with §6.
 
-`seam-fidelity.php` asserts the **production adapter**
-(`BWS_GP_WP_Environment`) reads them correctly. It is the only thing pinning
-`BWS_GP_Fake_Environment` to reality: the fake encodes assumptions about
-which Elements GP records as applied and the `generate_get_layout()`
-enum, and if one is wrong the unit suite still passes green while the plugin
-breaks. It tests the adapter, never the Detector. 18 assertions:
+`seam-fidelity.php` asserts the **production adapter** (`BWS_GP_WP_Environment`) reads them correctly. It is the only thing pinning `BWS_GP_Fake_Environment` to reality: the fake encodes assumptions about which Elements GP records as applied and the `generate_get_layout()` enum, and if one is wrong the unit suite still passes green while the plugin breaks. It tests the adapter, never the Detector. 18 assertions:
 
 | Section | Pins |
 |---|---|
@@ -186,9 +181,7 @@ With Elements inactive, `GeneratePress_Conditions` never loads, config-replay
 this rather than seeding into a dead environment — a fixture set that quietly
 does nothing is worse than none.
 
-This is a **reachable production state**, not just a test-env quirk: any site
-running GP Premium with the Elements module off hits the same
-state: no Layout Element is ever applied.
+This is a **reachable production state**, not just a test-env quirk: any site running GP Premium with the Elements module off hits the same state: no Layout Element is ever applied.
 
 **GB Pro must be active, with block conditions enabled** (v8). `seed.php` checks
 both — the `gblocks_condition` post type must exist, and
@@ -232,6 +225,8 @@ false, `get_queried_object_id()` is `0` — so every location rule misses and
 passes while verifying nothing.
 
 `--url` does **not** fix this: it sets site context without running the query.
+
+GP's `$generate_elements` record only ever gains entries, so a script that runs more than one query clears `$GLOBALS['generate_elements']` before each `wp()`, or reads the previous page's Layout Elements.
 
 Bootstrap the query explicitly:
 

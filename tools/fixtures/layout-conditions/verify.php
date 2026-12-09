@@ -215,9 +215,9 @@ foreach ( array( 'lc-el-page-hero', 'lc-el-block-archive-markers' ) as $block_sl
 // ---------------------------------------------------------------------------
 // 4. V4 — exclude conditions actually discriminate.
 //
-// THE fixture that justifies passing all three metas to show_data(). If both
-// arms agree, the fixture proves nothing and a two-arg replay would ship
-// undetected.
+// seam-fidelity.php asserts GP does not list this element on the page it
+// excludes. That means nothing unless display alone matches there: if both arms
+// agree, the fixture proves nothing.
 // ---------------------------------------------------------------------------
 WP_CLI::log( '' );
 WP_CLI::log( '4. V4 — exclude discriminates' );

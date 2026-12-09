@@ -35,7 +35,7 @@ interface BWS_GP_Environment {
 	 *
 	 * @param int    $post_id Post ID.
 	 * @param string $key     Meta key.
-	 * @return mixed '' when unset (WP convention — callers normalize, V23).
+	 * @return mixed '' when unset (WP convention).
 	 */
 	public function post_meta( $post_id, $key );
 

@@ -7,9 +7,9 @@
  *
  * Why it exists: the unit suite runs the Detector against BWS_GP_Fake_Environment.
  * That fake ENCODES ASSUMPTIONS about what real WP/GP return — which Elements
- * GP records as applied, the generate_get_layout() enum. If an assumption is wrong, or upstream changes it, every unit test still
- * passes and the plugin still breaks. This file is the only thing that pins the
- * fake to reality.
+ * GP records as applied, the generate_get_layout() enum. If an assumption is
+ * wrong, or upstream changes it, every unit test still passes and the plugin
+ * still breaks. This file is the only thing that pins the fake to reality.
  *
  * Run:
  *   bin/wp.sh <site> eval-file /plugins/bws-generate-layout-conditions/tools/fixtures/layout-conditions/seam-fidelity.php
