@@ -6,8 +6,10 @@
 # module's, and the theme's page-header pair (generate_featured_page_header on
 # a page, generate_featured_page_header_inside_single on a post). The blueprint
 # pins the Blog module ON (B8), so render-surface.sh only ever sees the first.
-# This script turns the module OFF, which is GP's default and so a state real
-# installs run in, and reads the second.
+# This script turns the module OFF and reads the second. Off is the state a
+# fresh GP Premium install is in: modules are on only when their option is
+# 'activated' (generatepress_is_module_active(), gp-premium.php:47, read from
+# source), so installs we have not catalogued can run this way.
 #
 # It deactivates generate_package_blog IN PLACE on the same site and restores
 # the exact prior value on exit. A failed restore (SIGKILL) leaves the site
@@ -218,12 +220,12 @@ case "${PAGE}" in
 esac
 
 case "${POST}" in
-    *'lc-marker-slot-active'*) ok 'post baseline: featured_image_slot_active block RENDERS (the theme inside-single callback is attached)' ;;
-    *) bad 'post baseline: the featured_image_slot_active block is MISSING while the theme draws the image on a post. The slot rule reads false where generate_featured_page_header_inside_single is attached — the second theme callback is unread.' ;;
+    *'lc-marker-slot-active'*) ok 'post baseline: featured_image_slot_active block RENDERS (the slot is active on a post)' ;;
+    *) bad 'post baseline: the featured_image_slot_active block is MISSING while the theme draws the image on a post. The slot rule reads false on a post where the theme pair is attached. The pair is observable only together here, so this does not say which callback.' ;;
 esac
 
 case "${POST}" in
-    *${IMG_CLASS_SINGLE}*) ok 'post baseline: page-header-image-single renders (generate_featured_page_header_inside_single)' ;;
+    *${IMG_CLASS_SINGLE}*) ok 'post baseline: page-header-image-single renders (GP draws the theme image on a post)' ;;
     *) bad 'post baseline: no page-header-image-single wrapper on a post with a thumbnail and the Blog module off — the theme is drawing nothing, so the marker above was read against nothing.' ;;
 esac
 

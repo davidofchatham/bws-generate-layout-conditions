@@ -61,7 +61,7 @@ The slot rule's theme branch has had no render coverage since blueprint v6 pinne
 
 Detail home: [#19](../../../issues/19)
 
-Progress: Built on branch `feat/fw-7-theme-path-coverage`.
+Progress: The script and blueprint v11 are written; the item retires to the ledger when the pull request merges.
 
 Blocked by: —  •  Interacts with: —
 

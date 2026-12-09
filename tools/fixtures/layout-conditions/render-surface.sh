@@ -29,19 +29,18 @@
 #   tools/fixtures/layout-conditions/render-surface.sh --site layout-conditions
 #
 # Run from the wp-litespeed env root (it shells out to docker compose there), or
-# pass --env-root. Preconditions: layout-conditions seeded at blueprint v11 (v10 has no
-# lc-post-baseline row; v9 has no Content Template row; v8 used the old prefix and a
-# foreign archive) — earlier
-# fixtures cannot support these assertions (v1: no featured image, no nav menus,
-# Menu Plus mobile header never enabled; v2: no thumbnail on the two nav-toggle
-# pages, which makes T10's over-suppression checks vacuous; v3: no archive
-# content-title element, which makes section 6 vacuous; v4: no secondary-nav
-# Layout Element, which makes section 7 vacuous; v5: the GP Premium Blog module
-# unpinned, so the featured-image assertions ran against whichever of the two
-# render paths that the earlier shared site happened to have live — B8; v6: the Page Hero element
-# carried no _generate_hook and was never loaded, making section 8's relocation
-# assertion vacuous — B9; v7: no conditioned blocks and no kill-switch fixture, so
-# section 9 has nothing to read). The script verifies all of that rather than
+# pass --env-root. Preconditions: layout-conditions seeded at blueprint v11 (v10 has
+# no lc-post-baseline row; v9 has no Content Template row; v8 used the old prefix
+# and a foreign archive) — earlier fixtures cannot support these assertions (v1: no
+# featured image, no nav menus, Menu Plus mobile header never enabled; v2: no
+# thumbnail on the two nav-toggle pages, which makes T10's over-suppression checks
+# vacuous; v3: no archive content-title element, which makes section 6 vacuous;
+# v4: no secondary-nav Layout Element, which makes section 7 vacuous; v5: the GP
+# Premium Blog module unpinned, so the featured-image assertions ran against
+# whichever of the two render paths that the earlier shared site happened to have
+# live — B8; v6: the Page Hero element carried no _generate_hook and was never
+# loaded, making section 8's relocation assertion vacuous — B9; v7: no conditioned
+# blocks and no kill-switch fixture, so section 9 has nothing to read). The script verifies all of that rather than
 # trusting it, and every one of those checks HARD-ABORTS: a stale seed must stop
 # the run, not fail an assertion, because each shortfall turns a specific absence
 # check into a pass.

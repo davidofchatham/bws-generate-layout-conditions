@@ -162,7 +162,10 @@ return array(
 		// post type to reach the second is this one. Nothing is disabled and it
 		// carries the thumbnail and the three marker blocks, so it is a control row
 		// in both render passes: the Blog path in render-surface.sh §9, the theme
-		// path in render-theme-path.sh. In no category, so it stays out of the
+		// path in render-theme-path.sh. On the theme path it proves GP draws
+		// page-header-image-single and the slot is active on a post; the two
+		// callbacks are attached together, so at render level the pair is
+		// observable only together. In no category, so it stays out of the
 		// archive the V31 and V22 assertions read.
 		'lc-post-baseline' => array(
 			'post_title'     => 'LC: Post Baseline (nothing disabled)',
