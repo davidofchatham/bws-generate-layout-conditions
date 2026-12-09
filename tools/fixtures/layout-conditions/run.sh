@@ -32,7 +32,7 @@ done
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # eval-file runs inside the container, against the checkout the env mounts there.
-# Run this script from that checkout so all six steps test the same code.
+# Run this script from that checkout so all seven steps test the same code.
 TOOLS=/plugins/bws-generate-layout-conditions/tools
 
 cd "${ENV_ROOT}"
@@ -51,4 +51,8 @@ suite fixtures/layout-conditions/poisoned-signal.php
 step fixtures/layout-conditions/render-surface.sh
 bash "${HERE}/render-surface.sh" --site "${SITE}" --env-root "${ENV_ROOT}"
 
-echo -e "\n\033[32mSuccess: all six steps passed on ${SITE}.\033[0m"
+# Last, because it switches the Blog module off in place and restores it on exit.
+step fixtures/layout-conditions/render-theme-path.sh
+bash "${HERE}/render-theme-path.sh" --site "${SITE}" --env-root "${ENV_ROOT}"
+
+echo -e "\n\033[32mSuccess: all seven steps passed on ${SITE}.\033[0m"
