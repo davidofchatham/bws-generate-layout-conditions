@@ -17,10 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BWS_GLC_VERSION',  '0.3.0' );
-define( 'BWS_GLC_DIR',      plugin_dir_path( __FILE__ ) );
-define( 'BWS_GLC_URL',      plugin_dir_url( __FILE__ ) );
-define( 'BWS_GLC_BASENAME', plugin_basename( __FILE__ ) );
+define( 'BWS_GLC_DIR', plugin_dir_path( __FILE__ ) );
 
 /*
  * CSS-neutralize — loaded at FILE SCOPE, deliberately, and this is the only
@@ -70,6 +67,8 @@ function bws_glc_load_condition() {
 			'bws-generate-layout-conditions'
 		);
 
-		$update_checker->getVcsApi()->enableReleaseAssets( '/bws-generate-layout-conditions-[\d.]+\.zip/', \YahnisElsts\PluginUpdateChecker\v5p7\Vcs\Api::REQUIRE_RELEASE_ASSETS );
+		// Constant read off the instance: a hard-coded v5pN namespace breaks on a library upgrade.
+		$vcs_api = $update_checker->getVcsApi();
+		$vcs_api->enableReleaseAssets( '/bws-generate-layout-conditions-[\d.]+\.zip/', $vcs_api::REQUIRE_RELEASE_ASSETS );
 	}
 }

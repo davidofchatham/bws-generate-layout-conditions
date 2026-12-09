@@ -1,0 +1,26 @@
+name: Tests
+
+# Unit tests against the in-memory fake environment. Also called by release.yml,
+# so a tag cannot ship a build whose tests fail.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # PHPUnit 11 needs PHP 8.2+. The plugin's own floor (7.4) is not tested here.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - run: composer install --no-interaction --no-progress
+
+      - run: vendor/bin/phpunit

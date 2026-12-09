@@ -146,7 +146,8 @@ class BWS_GP_Layout_Detector {
 		foreach ( self::signals() as $key => $signal ) {
 			$states[ $key ] = self::{$signal['method']}();
 		}
-		$states['sidebar'] = self::get_sidebar_layout();
+		// GP's own resolver folds all sidebar layers; one guarded call.
+		$states['sidebar'] = self::env()->sidebar_layout();
 
 		// Not a signal row: positive polarity, no body class, keyed to match its
 		// own rule slug rather than a registry key (issue #4).
@@ -375,14 +376,6 @@ class BWS_GP_Layout_Detector {
 		}
 
 		return self::layout_element_disables( '_generate_disable_secondary_navigation' );
-	}
-
-	// -----------------------------------------------------------------------
-	// Sidebar — GP's own resolver folds all layers; one guarded call
-	// -----------------------------------------------------------------------
-
-	private static function get_sidebar_layout() {
-		return self::env()->sidebar_layout();
 	}
 
 	// -----------------------------------------------------------------------
