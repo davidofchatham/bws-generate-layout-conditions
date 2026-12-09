@@ -67,7 +67,7 @@ The fourth combination — **post setting disabled, slot active** — is unreach
 
 ## The four test files, and the difference
 
-`verify.php` asserts the **fixtures** landed and discriminate — so a suite failure means "the Detector regressed", not "the fixture seeded nothing". 67 assertions. Its §7 (added v6) pins the one thing this blueprint had left as an inherited environment variable: the GP Premium **Blog** module, which decides *which* of the two featured-image render paths is live. The earlier shared site had it off, so every featured-image assertion here tested the theme path only and a suppression covering half the surface passed green (B8). Its §6 (added v4) is the one that closes B6: it bootstraps a real **archive** query and asserts all four archive elements actually apply there (the third added v5 — and it is the only one carrying *two* display conditions, so it is also what would catch `show_data()` regressing the display list from OR to AND; the fourth is v8's marker element). Its §2 gained one more shape check at v7: a Page Hero element must carry `_generate_hook`, without which GP returns before registering it (B9) — at v8 that check covers the archive marker element too, since `hook` is in the same set of block types the loader's switch does not name. Existence, publish status and meta shape were never the weak link — a fixture can pass all three and still match no request, or never be looked at.
+`verify.php` asserts the **fixtures** landed and discriminate — so a suite failure means "the Detector regressed", not "the fixture seeded nothing". Its §7 (added v6) pins the one thing this blueprint had left as an inherited environment variable: the GP Premium **Blog** module, which decides *which* of the two featured-image render paths is live. The earlier shared site had it off, so every featured-image assertion here tested the theme path only and a suppression covering half the surface passed green (B8). Its §6 (added v4) is the one that closes B6: it bootstraps a real **archive** query and asserts all four archive elements actually apply there (the third added v5 — and it is the only one carrying *two* display conditions, so it is also what would catch `show_data()` regressing the display list from OR to AND; the fourth is v8's marker element). Its §2 gained one more shape check at v7: a Page Hero element must carry `_generate_hook`, without which GP returns before registering it (B9) — at v8 that check covers the archive marker element too, since `hook` is in the same set of block types the loader's switch does not name. Existence, publish status and meta shape were never the weak link — a fixture can pass all three and still match no request, or never be looked at.
 
 Its **§8** (added v8) covers the GB Pro surface, which has failure modes the GP
 ones do not. Five things, in the order they can break:
@@ -131,7 +131,7 @@ exactly one assertion, with a message naming the cause.
 
 `render-surface.sh` is the only one that is **not** wp-cli — it asserts on real
 HTTP responses, because several invariants here are structurally invisible from
-the CLI. 67 assertions:
+the CLI.
 
 | Section | Pins |
 |---|---|
