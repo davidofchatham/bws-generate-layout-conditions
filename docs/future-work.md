@@ -14,6 +14,7 @@
 - [Trackers](#trackers)
   - [Test coverage](#test-coverage)
   - [Detection scope](#detection-scope)
+  - [Performance](#performance)
 - [Closed / retired](#closed--retired)
 - [Maintenance](#maintenance)
 
@@ -96,6 +97,18 @@ Detail home: [#11](../../../issues/11)
 Progress: Not started.
 
 Blocked by: code:a consumer needs the condition  •  Interacts with: —
+
+### Performance
+
+#### FW-6 — One Layout Element query per request
+
+Config-replay runs a separate `gp_elements` query for each of its four signals on every uncached front-end request. One memoized query for all Layout Elements, filtered per key by the per-element meta check that already exists, would replace them and shorten the code.
+
+Detail home: `.scratch/plans/layout-element-query.md`
+
+Progress: Not started.
+
+Blocked by: —  •  Interacts with: —
 
 ## Closed / retired
 
