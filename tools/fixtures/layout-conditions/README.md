@@ -103,7 +103,7 @@ categories those sections already cover.
 
 **Mutation-checked ×6, one per fixture the ticket added or newly reads.** Dropping the condition from a seeded marker block fails 4 render assertions and 5 verify ones by name; pointing the kill switch at the per-post metabox key fails 2 and 1; removing the Page Hero's image toggle fails the hero row's two; removing the per-post toggle fails 4 (two of them in §1/§2, which is the point — the rows are not independent); stripping the archive marker element's `_generate_hook`, and dropping the baseline's marker blocks, each **hard-abort** the render suite. The `_generate_hook` one is worth reading twice: `verify.php` §6 still reports that element "applies on /category/lc-archive/", because `show_data()` knows nothing about whether GP ever registered the element. That is B9's exact shape, and it is why the render-side liveness control exists rather than being redundant with §6.
 
-`seam-fidelity.php` asserts the **production adapter** (`BWS_GP_WP_Environment`) reads them correctly. It is the only thing pinning `BWS_GP_Fake_Environment` to reality: the fake encodes assumptions about which Elements GP records as applied and the `generate_get_layout()` enum, and if one is wrong the unit suite still passes green while the plugin breaks. It tests the adapter, never the Detector. 18 assertions:
+`seam-fidelity.php` asserts the **production adapter** (`BWS_GP_WP_Environment`) reads them correctly. It is the only thing pinning `BWS_GP_Fake_Environment` to reality: the fake encodes assumptions about which Elements GP records as applied and the `generate_get_layout()` enum, and if one is wrong the unit suite still passes green while the plugin breaks. It tests the adapter, never the Detector.
 
 | Section | Pins |
 |---|---|
@@ -115,7 +115,7 @@ categories those sections already cover.
 `poisoned-signal.php` asserts the **premise** the other two take for granted:
 that the hook signal for header/footer really is poisoned, and that config-replay
 really does route around it. It is the only file that touches both the seam and
-the Detector, because the point it proves spans them. 20 assertions:
+the Detector, because the point it proves spans them.
 
 | Section | Pins |
 |---|---|

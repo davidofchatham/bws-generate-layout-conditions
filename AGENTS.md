@@ -14,6 +14,10 @@ Default label vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `read
 
 Single-context: the glossary is `CONTEXT.md` and the architecture home is `docs/architecture.md`. See `docs/agents/domain.md`.
 
+## Code and tests
+
+Read `CODING_STANDARDS.md` before writing code. Test with `vendor/bin/phpunit`; a change to the environment adapter or the fixtures also needs `tools/fixtures/layout-conditions/run.sh`, which needs the test environment.
+
 ## Spec lifecycle
 
 A spec lives at `.scratch/<feature-slug>/spec.md` while the work is in flight. At merge, its load-bearing parts move out: invariants and decisions to `docs/architecture.md` or the `CONTEXT.md` entry that owns them, the delta to the `readme.txt` changelog, the cause to the commit body. Write the PR body, then lift the spec to `docs/design-history/`, sanitizing first. The rules are under Publication in `docs/agents/issue-tracker.md`.
