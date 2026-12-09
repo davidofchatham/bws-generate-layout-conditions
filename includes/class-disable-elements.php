@@ -97,6 +97,12 @@ function bws_glc_suppress_css_only_disables() {
 		return;
 	}
 
+	// V35: every key read below belongs to GP Premium's Disable Elements module.
+	// The meta outlives the module, and GP ignores it once the module is off.
+	if ( ! defined( 'GENERATE_DE_VERSION' ) ) {
+		return;
+	}
+
 	$id = get_queried_object_id();
 
 	if ( ! $id ) {

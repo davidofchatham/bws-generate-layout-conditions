@@ -129,6 +129,75 @@ class DetectorTest extends TestCase {
 		$this->assertFalse( BWS_GP_Layout_Detector::states()['header'] );
 	}
 
+	// --- V35: module-owned metabox keys are read only while the module is loaded
+	//
+	// The metabox meta outlives the module: switch GP Premium's Disable Elements
+	// module off and every saved toggle stays in the database while GP stops
+	// acting on it. The headline key is the exception — the theme reads it
+	// itself, module or not.
+
+	public function test_stale_module_meta_ignored_when_module_off_v35(): void {
+		$this->env->singular         = true;
+		$this->env->queried_id       = 10;
+		$this->env->de_module_active = false;
+		$this->env->meta[10]         = array(
+			'_generate-disable-header'        => 'true',
+			'_generate-disable-footer'        => 'true',
+			'_generate-disable-secondary-nav' => 'true',
+			'_generate-disable-post-image'    => 'true',
+		);
+
+		$states = BWS_GP_Layout_Detector::states();
+
+		foreach ( array( 'header', 'footer', 'secondary_nav', 'featured_image' ) as $key ) {
+			$this->assertFalse( $states[ $key ], "$key: GP ignores the toggle with the module off, so must we (V35)" );
+		}
+	}
+
+	/**
+	 * Control for the case above: the same meta with the module on disables all
+	 * four, so the case above cannot pass on an always-active reading.
+	 */
+	public function test_module_meta_read_when_module_on_v35(): void {
+		$this->env->singular   = true;
+		$this->env->queried_id = 10;
+		$this->env->meta[10]   = array(
+			'_generate-disable-header'        => 'true',
+			'_generate-disable-footer'        => 'true',
+			'_generate-disable-secondary-nav' => 'true',
+			'_generate-disable-post-image'    => 'true',
+		);
+
+		$states = BWS_GP_Layout_Detector::states();
+
+		foreach ( array( 'header', 'footer', 'secondary_nav', 'featured_image' ) as $key ) {
+			$this->assertTrue( $states[ $key ], "$key must be disabled by its toggle with the module on" );
+		}
+	}
+
+	public function test_headline_meta_read_when_module_off_v35(): void {
+		$this->env->singular         = true;
+		$this->env->queried_id       = 10;
+		$this->env->de_module_active = false;
+		$this->env->meta[10]         = array( '_generate-disable-headline' => 'true' );
+
+		$this->assertTrue(
+			BWS_GP_Layout_Detector::states()['content_title'],
+			'the theme owns the headline toggle and applies it without the module (V35)'
+		);
+	}
+
+	public function test_layout_element_replay_unaffected_when_module_off_v35(): void {
+		$this->env->de_module_active = false;
+		$this->env->layout_elements['_generate_disable_site_header'] = array( 42 );
+		$this->env->meta[42] = array( '_generate_disable_site_header' => 'true' );
+
+		$this->assertTrue(
+			BWS_GP_Layout_Detector::states()['header'],
+			'Layout Elements apply their disables without the module, so replay must not be gated (V35)'
+		);
+	}
+
 	// --- Hook-state signals -------------------------------------------------
 
 	public function test_hook_state_signals(): void {

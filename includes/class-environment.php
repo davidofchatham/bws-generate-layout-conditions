@@ -76,6 +76,14 @@ interface BWS_GP_Environment {
 	public function conditions_pass( $display, $exclude, $users );
 
 	/**
+	 * Whether GP Premium's Disable Elements module is loaded (V35). Its per-post
+	 * meta outlives it, and GP stops acting on that meta when the module is off.
+	 *
+	 * @return bool
+	 */
+	public function disable_elements_module_active();
+
+	/**
 	 * The resolved sidebar layout enum, or 'no-sidebar' when GP is absent.
 	 *
 	 * @return string 'left-sidebar'|'right-sidebar'|'no-sidebar'|'both-sidebars'
@@ -130,6 +138,12 @@ class BWS_GP_WP_Environment implements BWS_GP_Environment {
 
 	public function conditions_pass( $display, $exclude, $users ) {
 		return (bool) GeneratePress_Conditions::show_data( $display, $exclude, $users );
+	}
+
+	public function disable_elements_module_active() {
+		// The module's own version constant, the same test the theme uses to
+		// decide whether to show the full Disable Elements metabox.
+		return defined( 'GENERATE_DE_VERSION' );
 	}
 
 	public function sidebar_layout() {
