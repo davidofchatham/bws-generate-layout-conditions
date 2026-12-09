@@ -85,7 +85,8 @@ if ( ! interface_exists( 'GenerateBlocks_Pro_Condition_Interface' ) ) {
 $ok( 'GB Pro conditions API and GeneratePress_Conditions both present' );
 
 /* ---------------------------------------------------------------------------
- * 1. Registry::register() — the entry point (class-condition.php:29,38).
+ * 1. Registry::register() — the entry point (both calls in
+ *    bws_glc_register_conditions(), includes/class-condition.php).
  *
  * The plugin calls it statically with exactly ($type, $args, $classname). A
  * reordering or an added required param breaks registration silently: register()
@@ -202,8 +203,9 @@ foreach ( array( 'get_operators_for_rule', 'sanitize_value' ) as $inherited ) {
 /* ---------------------------------------------------------------------------
  * 3. The registration hook.
  *
- * class-condition.php:26 attaches to generateblocks_register_conditions. Renamed
- * upstream, our callback never fires and both conditions disappear.
+ * includes/class-condition.php attaches bws_glc_register_conditions() to
+ * generateblocks_register_conditions. Renamed upstream, our callback never
+ * fires and both conditions disappear.
  * ------------------------------------------------------------------------- */
 
 WP_CLI::log( '' );
