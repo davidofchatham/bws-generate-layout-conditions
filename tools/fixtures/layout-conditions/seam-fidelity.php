@@ -358,6 +358,22 @@ $env->has_hook( 'wp_head', 'wp_enqueue_scripts' )
 	? $ok( 'has_hook() false for an unattached callback' )
 	: $bad( 'has_hook() true for a callback that is not attached' );
 
+// disable_elements_module_active() (V35): the fake defaults to true and the
+// unit tests flip it, so only this pins the real constant to the module. The
+// module is on in this blueprint, so the off direction is not observable in the
+// same run. Cross-check against the module's own setup function: both are
+// defined by the module file alone, so disagreement means GP renamed one.
+$de_module = $env->disable_elements_module_active();
+$de_setup  = function_exists( 'generate_disable_elements_setup' );
+
+true === $de_module
+	? $ok( 'disable_elements_module_active() true with the module on' )
+	: $bad( 'disable_elements_module_active() returned ' . var_export( $de_module, true ) . ' with the module on — GENERATE_DE_VERSION missing; V35 gates every module toggle off' );
+
+$de_module === $de_setup
+	? $ok( 'disable_elements_module_active() agrees with generate_disable_elements_setup() existing' )
+	: $bad( 'disable_elements_module_active() disagrees with generate_disable_elements_setup() existing — GP Premium changed how it marks the module loaded' );
+
 // ---------------------------------------------------------------------------
 WP_CLI::log( '' );
 

@@ -141,8 +141,9 @@ class BWS_GP_WP_Environment implements BWS_GP_Environment {
 	}
 
 	public function disable_elements_module_active() {
-		// The module's own version constant, the same test the theme uses to
-		// decide whether to show the full Disable Elements metabox.
+		// The module's own version constant. The theme tests the same constant,
+		// the other way round: it shows and saves its own fallback Content Title
+		// checkbox only while the constant is undefined.
 		return defined( 'GENERATE_DE_VERSION' );
 	}
 
