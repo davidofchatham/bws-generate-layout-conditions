@@ -40,7 +40,8 @@
  * `gbBlockCondition` is the GB Pro block attribute: the ID of a published
  * `gblocks_condition` post, as a STRING (registered `type => 'string'`,
  * `dist/block-conditions.js` writes a string). GB Pro reads it on `render_block`
- * for EVERY block type (`includes/extend/block-conditions.php:26`), so a core
+ * for EVERY block type (GB Pro 2.5.0 and 2.8.0,
+ * `GenerateBlocks_Pro_Block_Conditions::check_block_conditions()`), so a core
  * paragraph exercises exactly the same evaluation path a GenerateBlocks block
  * would — with none of the markup-validity surface. The {{condition:slug}}
  * placeholder is resolved to the real post ID by seed.php, for the same reason
@@ -114,8 +115,8 @@ return array(
 		// Blog, added v6 for B8. NOT a new fixture surface — a pin on one that
 		// was an unread variable. The featured image has two render paths and
 		// the Blog module decides which: active, it removes the theme's
-		// page-header actions unconditionally at wp:50 (blog/functions/
-		// images.php:164-165) and renders its own callback instead. The earlier shared site had
+		// page-header actions unconditionally at wp:50 (GP Premium 2.5.6,
+		// `generate_blog_setup()`) and renders its own callback instead. The earlier shared site had
 		// it OFF, so every featured-image assertion in this blueprint was
 		// exercising the theme path only, and the plugin's suppression could
 		// cover half the surface and still pass green (B8). Pinned ON because
@@ -169,13 +170,14 @@ return array(
 	// unconditionally, which looks exactly like "the rule said yes".
 	//
 	// post_status MUST be 'publish': `check_block_conditions()` returns the block
-	// content untouched for any other status (block-conditions.php:77), so a
+	// content untouched for any other status (GB Pro 2.5.0 and 2.8.0), so a
 	// draft condition is not a failed condition — it is NO condition.
 	//
 	// `_gb_conditions` is stored in the shape GB Pro's own sanitizer produces
 	// (`GenerateBlocks_Pro_Conditions::sanitize_conditions`), which runs on the
 	// `update_post_meta` path too because the meta is registered with it
-	// (class-conditions-post-type.php:242). So the fixture is byte-identical to
+	// (GB Pro 2.8.0, `GenerateBlocks_Pro_Conditions_Post_Type::get_conditions_meta_args()`,
+	// called by `register_post_meta()`). So the fixture is byte-identical to
 	// what the block editor would write over REST, and verify.php re-runs the
 	// sanitizer over the stored value to prove it.
 	//
@@ -244,7 +246,8 @@ return array(
 
 	// -----------------------------------------------------------------------
 	// Elements (`gp_elements`). post_status MUST be 'publish' — GP's element
-	// loader queries publish-only (elements.php:36).
+	// loader queries publish-only (GP Premium 2.5.6,
+	// `generate_premium_do_elements()`).
 	//
 	// Meta value shapes are NOT uniform across element types, and the
 	// difference is load-bearing:
@@ -270,7 +273,8 @@ return array(
 		// --- V2 poisoned-signal generators -------------------------------
 		// A Block Element on generate_header/generate_footer unconditionally
 		// remove_action()s the native construct to claim the hook
-		// (class-block.php:169-190 — keyed on the RESOLVED HOOK NAME, with no
+		// (GP Premium 2.5.6, `GeneratePress_Block_Element::__construct()`,
+		// keyed on the RESOLVED HOOK NAME, with no
 		// opt-out meta). So `! has_action(...)` reads "disabled" on every page
 		// carrying the element, whether or not anything is disabled. That is
 		// the poisoned signal V2 exists to route around, and these
@@ -329,8 +333,9 @@ return array(
 		// --- Layout Element: featured image on a NON-SINGULAR archive (V22) -
 		// The T8 case. GP's layout element fires remove_action for the
 		// featured image with NO is_singular() guard
-		// (class-layout.php:315) — so it disables on archives too, where the
-		// hook-state signal is meaningless (V20/B2). Detector's non-singular
+		// (GP Premium 2.5.6, `GeneratePress_Site_Layout::after_setup()`) — so
+		// it disables on archives too, where the hook-state signal is
+		// meaningless (V20/B2). Detector's non-singular
 		// branch replays this meta instead.
 		//
 		// Targets this blueprint's own category archive (`terms` / `posts`).
@@ -362,8 +367,9 @@ return array(
 		//
 		// Mechanically identical to the Page Hero's removal and to this plugin's
 		// own suppression: GP's layout element removes the SAME five callbacks
-		// (class-layout.php:316-320) — the three Blog-module positions plus the
-		// theme page-header pair. So the fixture is a real test of the slot rule's
+		// (GP Premium 2.5.6, `GeneratePress_Site_Layout::after_setup()`) — the
+		// three Blog-module positions plus the theme page-header pair. So the
+		// fixture is a real test of the slot rule's
 		// both-paths read (V34 part 2), not just of one branch.
 		//
 		// SEPARATE from lc-el-layout-featured-archive, deliberately. That one is a
@@ -413,8 +419,10 @@ return array(
 		// is present" would no longer say WHICH surface produced it.
 		//
 		// `_generate_block_type => 'hook'` with `_generate_hook` set: the pair
-		// GP's editor writes for a plain hook element (class-metabox.php:334).
-		// Both keys matter — `hook` is not one of the types the loader's switch
+		// GP's editor writes for a plain hook element (GP Premium 2.5.6: the
+		// Hook field of `GeneratePress_Elements_Metabox`, which it hides for
+		// any other block type). Both keys matter — `hook` is not one of the
+		// types the loader's switch
 		// resolves a hook for, so with `_generate_hook` absent it returns before
 		// registering anything (B9).
 		'lc-el-block-archive-markers' => array(
@@ -438,7 +446,8 @@ return array(
 		// Layout Element disables the content title. The fake can encode that
 		// belief; only a rendered archive can falsify it.
 		//
-		// The mechanism (class-layout.php:324) is a single unguarded
+		// The mechanism (GP Premium 2.5.6,
+		// `GeneratePress_Site_Layout::after_setup()`) is a single unguarded
 		// add_filter( 'generate_show_title', '__return_false' ) — and on an
 		// archive that filter gates the ITEM titles inside loop cards
 		// (content.php:35), not the <h1 class="page-title"> heading, which is a
@@ -474,14 +483,16 @@ return array(
 		// that fake and neither is checkable from inside it:
 		//
 		//   1. The KEY. GP's Layout Element metabox writes
-		//      _generate_disable_secondary_navigation (class-metabox.php:1211,
-		//      sanitize map :1851) while the per-post metabox layer writes
+		//      _generate_disable_secondary_navigation (GP Premium 2.5.6,
+		//      `GeneratePress_Elements_Metabox`, its checkbox and `save()` key map)
+		//      while the per-post metabox layer writes
 		//      _generate-disable-secondary-nav. Different WORDS, not one word with
 		//      two separators — `navigation` vs `nav`. The fake answers whatever
 		//      key it is handed, so a wrong key there is invisible; in production
 		//      it makes the whole layer silently inert. Exactly B6's shape.
 		//   2. The UNGATED claim. GP adds its has_nav_menu filter with no
-		//      is_singular() guard (class-layout.php:311), so the element must
+		//      is_singular() guard (GP Premium 2.5.6,
+		//      `GeneratePress_Site_Layout::after_setup()`), so the element must
 		//      disable on an ARCHIVE too. The Detector's replay branch is
 		//      deliberately ungated to match.
 		//
@@ -549,18 +560,20 @@ return array(
 		// Header Element (_generate_element_type='header') has
 		// _generate_hero_disable_featured_image but NO title toggle at all.
 		// So V21 is about this element, and these two keys are real PHP
-		// booleans (register_meta, class-block-elements.php:1435+).
+		// booleans (GP Premium 2.5.6, `GeneratePress_Block_Elements::register_meta()`).
 		//
 		// Still true as of the 2026-07-29 writer survey, with one addition: the
 		// legacy Header Element has no title TOGGLE, but it does suppress the
 		// title by another route — a literal {{post_title}} in its content
-		// (class-hero.php:889, survey row 5). Same for the Page Header module
+		// (GP Premium 2.5.6, `GeneratePress_Hero::remove_template_elements()`,
+		// survey row 5). Same for the Page Header module
 		// (row 6). Neither is fixtured; see the fixtures README.
 		//
 		// Key trap (survey row 3 vs 4): the LAYOUT element uses a DIFFERENT key
 		// for this same signal — _generate_disable_content_title
-		// (class-layout.php:217) — while the BLOCK element below uses
-		// _generate_disable_title. Featured image shares one key across both.
+		// (GP Premium 2.5.6, `GeneratePress_Site_Layout::__construct()`) —
+		// while the BLOCK element below uses _generate_disable_title. Featured
+		// image shares one key across both.
 		//
 		// What this pins, and it has INVERTED since it was written: the Hero
 		// EMBEDS the image/title itself, so it removes the same hooks the
@@ -574,8 +587,9 @@ return array(
 		// INERT FROM v1 TO v6 (found 2026-08-06, third of the B6/B7 family).
 		// A block element resolves its hook from `_generate_hook` for every type
 		// the switch does not name, and `page-hero` is NOT in that switch
-		// (class-block.php:110-140). With the key absent the loader hits
-		// `if ( ! $hook ) return;` at :165 — BEFORE it registers either
+		// (GP Premium 2.5.6, the hook `switch` in
+		// `GeneratePress_Block_Element::__construct()`). With the key absent the loader hits
+		// `if ( ! $hook ) return;` — BEFORE it registers either
 		// `build_hook` or the `wp:100` `remove_elements` callback. So this fixture
 		// rendered nothing and removed nothing: the V21 ambiguity it was written
 		// to characterize never once occurred on `lc-page-hero`. Nothing caught it
@@ -610,8 +624,9 @@ return array(
 		// --- Content Template (v10, issue #7, V34 part 5c) -------------------
 		// The relocation that removes the CALL SITE rather than the callback.
 		// A content template registers a `generate_do_template_part` filter
-		// (class-block.php:177) that makes GP skip get_template_part() entirely
-		// (theme-functions.php:562). The pinned inside-content image position
+		// (GP Premium 2.5.6, `GeneratePress_Block_Element::__construct()`) that
+		// makes GP skip get_template_part() entirely (theme-functions.php:562).
+		// The pinned inside-content image position
 		// fires `generate_before_content` from inside content-page.php, so the
 		// do_action goes with the skipped part while the image callback stays
 		// attached. The slot rule then reports active with nothing drawn: the
@@ -628,7 +643,8 @@ return array(
 		// be absent for a reason no rule had anything to do with.
 		//
 		// No `_generate_hook`: `content-template` is one of the types the
-		// loader's switch resolves a hook for (class-block.php:128). No
+		// loader's switch resolves a hook for (GP Premium 2.5.6,
+		// `GeneratePress_Block_Element::__construct()`). No
 		// `_generate_post_loop_item_display` either, so
 		// should_render_content_template() renders it unconditionally.
 		'lc-el-content-template' => array(
@@ -794,8 +810,9 @@ return array(
 
 		// V25 — PARTIAL. `_generate-disable-nav` PHP-kills the source nav, but
 		// the `<nav id="mobile-header">` WRAPPER is hidden by CSS alone
-		// (generate-menu-plus.php:1082 renders it gated only on
-		// mobile_header !== 'disable'). Neutralize re-exposes that bar. Needs
+		// (GP Premium 2.5.6, `generate_menu_plus_mobile_header()` renders it
+		// gated only on mobile_header !== 'disable'). Neutralize re-exposes
+		// that bar. Needs
 		// the Menu Plus mobile header ON — see theme_mods below.
 		'lc-page-metabox-nav' => array(
 			'post_title'   => 'LC: Metabox — disable primary nav (V25 mobile-header)',
@@ -826,7 +843,8 @@ return array(
 		//
 		// `sidebar_layout` is written to the per-post metabox key
 		// `_generate-sidebar-layout-meta` (hyphenated; GP's own layout element
-		// defers to it — class-layout.php:285). Distinct from the Layout
+		// defers to it — GP Premium 2.5.6,
+		// `GeneratePress_Site_Layout::after_setup()`). Distinct from the Layout
 		// Element key `_generate_sidebar_layout` (underscored).
 		'lc-page-sidebar-left' => array(
 			'post_title'    => 'LC: Sidebar — left',
@@ -884,8 +902,9 @@ return array(
 		// surface without a reseed noticing.
 		//
 		// `inside-content` is chosen, not inherited. GP ships `above-content` for
-		// pages (blog/functions/defaults.php:35), which puts the blog image on
-		// `generate_after_header` — the SAME hook the theme's page-header path
+		// pages (GP Premium 2.5.6, `generate_blog_get_defaults()`), which puts
+		// the blog image on `generate_after_header` — the SAME hook the theme's
+		// page-header path
 		// uses, and with near-identical markup. The two paths would then be
 		// indistinguishable in the response body, and the render harness could
 		// not tell which one it was asserting against. At `inside-content` the

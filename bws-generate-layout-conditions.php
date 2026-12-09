@@ -29,10 +29,11 @@ define( 'BWS_GLC_BASENAME', plugin_basename( __FILE__ ) );
  * generate_disable_elements() is claimed by whichever definition runs first:
  * both GP Premium's and ours are function_exists-guarded. GP Premium requires
  * its Disable Elements module at FILE SCOPE during plugin load
- * (gp-premium.php:69 -> disable-elements/generate-disable-elements.php ->
- * functions/functions.php), which is strictly earlier than ANY hook. So loading
- * this on plugins_loaded — as this plugin did through 0.2.0 — always lost the
- * race, and the neutralize silently never ran.
+ * (GP Premium 2.5.6: a require_once in gp-premium.php, gated on the module
+ * being active), which is strictly earlier than ANY hook. So loading this on
+ * plugins_loaded — as this plugin did through 0.2.0 — always lost the race,
+ * and the neutralize silently never ran. See the shared reference notes,
+ * GP Premium, Disable Elements.
  *
  * That regression was invisible to CLI testing: under `wp eval` there is no
  * $post, so GP's implementation returns '' anyway and the wrong function looks

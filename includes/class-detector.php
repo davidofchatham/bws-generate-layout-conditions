@@ -288,13 +288,14 @@ class BWS_GP_Layout_Detector {
 	//
 	// BOTH render paths, five callbacks, and the both-ness is the decision:
 	//   * The GP Premium Blog module's `generate_blog_single_featured_image`, on
-	//     one of three hooks selected by a Customizer image position
-	//     (`blog/functions/images.php:169-181`). All three, because the position
+	//     one of three hooks selected by a Customizer image position (set up in
+	//     `generate_blog_setup()`, GP Premium 2.5.6). All three, because the position
 	//     is a global setting this plugin does not read — and because neither
 	//     shipped default is the position v1 probed (V33).
 	//   * The theme's page-header pair (`featured-images.php:96` / `:114`), live
 	//     only where the Blog module is off: when it is on it removes both of them
-	//     itself, unconditionally, at wp:50 (`images.php:164-165`).
+	//     itself, unconditionally, in `generate_blog_setup()` at wp:50 (GP Premium
+	//     2.5.6).
 	// Only one path is live per site and which one depends on module state, which
 	// this plugin cannot see. Reading a single path is the failure B8 was written
 	// for on the suppression side, one level over.
@@ -349,19 +350,22 @@ class BWS_GP_Layout_Detector {
 	//
 	// There is no readable hook signal at all here: GP's Layout Element disables
 	// the location with an ARRAY callback on `has_nav_menu`
-	// (class-layout.php:312) and this plugin's own suppression uses a named
-	// function on the same filter — neither is what has_hook() would look for,
+	// (`GeneratePress_Site_Layout::after_setup()`, GP Premium 2.5.6) and this
+	// plugin's own suppression uses a named function on the same filter —
+	// neither is what has_hook() would look for,
 	// and a location-blind probe cannot tell "secondary unassigned" from
 	// "secondary disabled" anyway. Config-replay sidesteps the question: it
 	// reads what was configured, never what the filter stack looks like.
 	//
 	// Note the Layout Element key is *_navigation, not the *-nav of the metabox
 	// key — they are not the same string with a different separator
-	// (class-layout.php:209 vs disable-elements/functions/functions.php:32).
+	// (`GeneratePress_Site_Layout::__construct()` reads the former and
+	// `generate_disable_elements()` reads the latter, GP Premium 2.5.6).
 	//
 	// No is_singular() gate on the replay branch: GP adds the filter without one
-	// (class-layout.php:311), so a Layout Element disables the secondary nav on
-	// archives too. Same asymmetry as featured image (V22). The metabox layer
+	// (`GeneratePress_Site_Layout::after_setup()`, GP Premium 2.5.6), so a
+	// Layout Element disables the secondary nav on archives too. Same asymmetry
+	// as featured image (V22). The metabox layer
 	// stays singular-only through post_metabox_disables() (V3).
 	// -----------------------------------------------------------------------
 

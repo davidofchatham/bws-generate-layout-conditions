@@ -180,7 +180,7 @@ esac
 # `page-header-image` on a page.
 #
 # This matters because the module CHOOSES the path: when active it removes both
-# theme actions unconditionally at wp:50 (blog/functions/images.php:164-165). With
+# theme actions unconditionally at wp:50 (generate_blog_setup(), GP Premium 2.5.6). With
 # it inactive — the state through blueprint v5 — section 2 exercised only
 # the theme half, and the plugin's suppression covered only that half and passed
 # green while the toggle did nothing at all on a Blog-module-active site (B8).
@@ -224,8 +224,9 @@ esac
 # reported separately by bws_glc_owns_disable_elements(); a lost race is a
 # degradation to the fallback, not a failure of suppression.
 #
-# Asserted as the ABSENCE of GP's exact rule strings (functions.php:40-68) on
-# pages whose toggle is ON. Matching the literal upstream CSS rather than a
+# Asserted as the ABSENCE of GP's exact rule strings
+# (generate_disable_elements(), GP Premium 2.5.6) on pages whose toggle is ON.
+# Matching the literal upstream CSS rather than a
 # generic 'display:none' matters: the theme and blocks emit unrelated
 # display:none rules on every page including baseline, so a generic count cannot
 # discriminate and would fail on the control.
@@ -335,8 +336,9 @@ esac
 # The claim: _generate-disable-nav PHP-kills the SOURCE nav (#site-navigation)
 # via the generate_navigation_location filter, but the <nav id="mobile-header">
 # WRAPPER is rendered gated only on mobile_header !== 'disable'
-# (generate-menu-plus.php:1082) and is hidden by CSS alone. So with the CSS
-# neutralized, the wrapper is re-exposed — a real regression, and precisely what
+# (checked inside generate_menu_plus_mobile_header(), GP Premium 2.5.6) and is
+# hidden by CSS alone. So with the CSS neutralized, the wrapper is re-exposed —
+# a real regression, and precisely what
 # T10's PHP suppression exists to close.
 # ---------------------------------------------------------------------------
 echo ""
@@ -452,9 +454,10 @@ esac
 # disables the content title; only a rendered archive can falsify it. If that
 # belief is wrong, the whole off-singular short-circuit is wrong with it.
 #
-# The mechanism under test (class-layout.php:324) is one unguarded
-# add_filter( 'generate_show_title', '__return_false' ). On an archive that
-# filter gates the ITEM titles inside loop cards (content.php:35), while the
+# The mechanism under test (GeneratePress_Site_Layout::after_setup(), GP Premium
+# 2.5.6) is one unguarded add_filter( 'generate_show_title', '__return_false' ).
+# On an archive that filter gates the ITEM titles inside loop cards
+# (content.php:35), while the
 # <h1 class="page-title"> heading comes from a different hook entirely
 # (generate_archive_title, archive.php:34). So one element produces both halves:
 # item titles gone, heading intact.
@@ -530,8 +533,9 @@ esac
 #     is handed, so a wrong key is invisible there and silently inert here. B6
 #     is the precedent: a fixture can carry the right shape and match nothing.
 #   * THE UNGATED CLAIM. GP adds its has_nav_menu filter with no is_singular()
-#     guard (class-layout.php:311), so ONE element must reach a singular page and
-#     an archive. lc-el-layout-secondary-nav carries both display conditions, so
+#     guard (GeneratePress_Site_Layout::after_setup(), GP Premium 2.5.6), so ONE
+#     element must reach a singular page and an archive.
+#     lc-el-layout-secondary-nav carries both display conditions, so
 #     a regression that re-gates either side fails here by name.
 #
 # ASYMMETRY, deliberate: on the singular page both halves are asserted — the
@@ -559,7 +563,7 @@ case "${ELSECNAV}" in
 esac
 
 case "${ARCHIVE}" in
-    *'gp-no-secondary-nav'*) ok 'gp-no-secondary-nav emitted on the ARCHIVE — the replay branch is ungated, matching GP (class-layout.php:311)' ;;
+    *'gp-no-secondary-nav'*) ok 'gp-no-secondary-nav emitted on the ARCHIVE — the replay branch is ungated, matching GP (GeneratePress_Site_Layout::after_setup(), GP Premium 2.5.6)' ;;
     *) bad 'gp-no-secondary-nav MISSING on /category/lc-archive/ — the replay branch is gated on is_singular() while GP is not, so a Layout Element disables the nav there while the rule reports it active.' ;;
 esac
 
@@ -836,7 +840,7 @@ esac
 # leave the slot empty when a Layout Element switches the image off and nothing
 # replaces it. The thumbnail precondition above is what makes this falsifiable.
 case "${KILL}" in
-    *${IMG_CLASS}*) bad 'kill-switch page renders a page-header-image wrapper on a page whose Layout Element disables the featured image. Either the element is not applying (verify.php §8 checks its display condition and its meta key) or GP no longer removes the callbacks at class-layout.php:316-320 — in which case the slot rule'"'"'s premise is wrong, not its code.' ;;
+    *${IMG_CLASS}*) bad 'kill-switch page renders a page-header-image wrapper on a page whose Layout Element disables the featured image. Either the element is not applying (verify.php §8 checks its display condition and its meta key) or GP no longer removes the callbacks in GeneratePress_Site_Layout::after_setup() (GP Premium 2.5.6) — in which case the slot rule'"'"'s premise is wrong, not its code.' ;;
     *) ok 'kill-switch page: GP leaves the featured-image slot EMPTY with nothing drawing in its place (the fixture the slot rule was missing)' ;;
 esac
 

@@ -71,8 +71,10 @@ if ( BWS_PROTO_B ) {
 			$markers = array();
 
 			// --- Secondary Nav ------------------------------------------------
-			// GP's own Layout Element uses exactly this filter (class-layout.php:534).
-			// Render gate is `if ( has_nav_menu('secondary') )` (secondary-nav/functions.php:702).
+			// GP's own Layout Element uses exactly this filter
+			// (GeneratePress_Site_Layout::disable_secondary_navigation(), GP Premium 2.5.6).
+			// Render gate is `if ( has_nav_menu('secondary') )` in
+			// generate_secondary_navigation_position() (GP Premium 2.5.6).
 			if ( get_post_meta( $id, '_generate-disable-secondary-nav', true ) ) {
 				add_filter(
 					'has_nav_menu',
@@ -96,7 +98,9 @@ if ( BWS_PROTO_B ) {
 
 			// --- Mobile-header wrapper (the Primary-nav CSS-load-bearing case, V25) -
 			// _setup only empties the toggle inside; the <nav id="mobile-header"> wrapper
-			// survives. remove_action drops the wrapper outright (generate-menu-plus.php:1070).
+			// survives. remove_action drops the wrapper outright
+			// (generate_menu_plus_mobile_header, added on generate_after_header at
+			// priority 5 by GP Premium 2.5.6 Menu Plus).
 			if ( get_post_meta( $id, '_generate-disable-nav', true ) ) {
 				remove_action( 'generate_after_header', 'generate_menu_plus_mobile_header', 5 );
 				$markers[] = 'mobile-header suppressed';
