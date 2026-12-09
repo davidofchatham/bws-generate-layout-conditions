@@ -53,18 +53,6 @@ A `Progress:` line is allowed, but only for statements that stay true FOREVER on
 
 Accepted gaps carrying no item live in `architecture.md`: **Meaning B for the native title slot** ("Accepted gap: Meaning B has no signal, on any page type"), **V34 part 5(a)**, accepted and not pinned (5(b) is unreachable; see FW-1 in the ledger), and **V34 part 5(c)**, accepted by #7 and fixtured since blueprint v10.
 
-### Test coverage
-
-#### FW-7 — Render coverage for the theme featured-image path
-
-The slot rule's theme branch has had no render coverage since blueprint v6 pinned the Blog module ON. A second pass with the module off, in a sibling script run by `run.sh`, reads the theme pair through the marker blocks, with one new post fixture so both theme callbacks are read.
-
-Detail home: [#19](../../../issues/19)
-
-Progress: The script and blueprint v11 are written; the item retires to the ledger when the pull request merges.
-
-Blocked by: —  •  Interacts with: —
-
 ### Detection scope
 
 #### FW-2 — Customizer global element disables for primary and secondary nav
@@ -108,6 +96,7 @@ Append-only ledger. Ids are **permanent**: a retired id is never reused or reass
 | FW-1 | Pin V34 part 5's Blog-module-off false-active directions | Retired. 5(b) is unreachable: WP_Query sets `is_single` or `is_page` on every attachment request, so no singular request reaches neither theme callback. 5(a) is accepted and not pinned: it needs the deprecated Page Header module on a Blog-module-off site. Superseded by FW-7 | 2026-12-09, [#8](../../../issues/8); V34 part 5 in `architecture.md` |
 | FW-5 | Move the fixtures to a dedicated `layout-conditions` site | Landed. The suite runs on its own site, and the shared testbed is cleaned of the old fixtures, menu and options. Secondary Nav stays on there for a sibling blueprint's test. The `core-structures` baseline belongs to the environment's tracker | 2026-11-27, PR #13; [`design-history/layout-conditions-site.md`](design-history/layout-conditions-site.md) |
 | FW-6 | Read Layout Elements from GeneratePress's own result | Landed. The Detector takes the Layout Elements GP applies from GP's own record, with no query or condition replay of its own | 2026-12-09, PR #18; [`design-history/layout-element-query.md`](design-history/layout-element-query.md) |
+| FW-7 | Render coverage for the theme featured-image path | Landed. `render-theme-path.sh` renders the theme pair with the Blog module off, toggled in place and restored on exit, on blueprint v11's `lc-post-baseline` and the page fixtures. Only the pair is observable at render level; unit-test mutations pin each callback | 2026-12-09, PR #20, [#19](../../../issues/19); [`design-history/theme-path-coverage.md`](design-history/theme-path-coverage.md) |
 
 ### Landed tasks
 
