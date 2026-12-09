@@ -154,10 +154,11 @@ function bws_glc_disable_secondary_nav( $has_nav_menu, $location ) {
  * generate_de_scripts() callback on wp_enqueue_scripts at priority 50, whose whole
  * body is one wp_add_inline_style() of generate_disable_elements()'s return value
  * onto the 'generate-style' handle. (Stamped GP Premium 2.5.5 and 2.5.6, identical
- * in both; see the shared reference notes (GP Premium, Disable Elements).)
- * Removing a registration that already exists has no ordering
+ * in both.) Removing a registration that already exists has no ordering
  * problem — any hook before wp_enqueue_scripts works. Verified by forcing the
- * losing load order: GP owned the definition and the CSS was still suppressed.
+ * losing load order: GP owned the definition and the CSS was still suppressed
+ * (measured on GP Premium 2.5.6 and GeneratePress 3.6.1; see the shared
+ * reference notes, GP Premium, Disable Elements).
  *
  * Why this is the fallback and not the primary: the two mechanisms fail in
  * different directions, so keeping both covers both. The neutralize is narrower
