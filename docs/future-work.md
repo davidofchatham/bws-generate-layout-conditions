@@ -51,17 +51,17 @@ A `Progress:` line is allowed, but only for statements that stay true FOREVER on
 
 ## Trackers
 
-Accepted gaps carrying no item live in `architecture.md`: **Meaning B for the native title slot** ("Accepted gap: Meaning B has no signal, on any page type"), **V34 part 5(a)/(b)**, whose observability — not their behavior — is #8, and **V34 part 5(c)**, accepted by #7 and fixtured since blueprint v10.
+Accepted gaps carrying no item live in `architecture.md`: **Meaning B for the native title slot** ("Accepted gap: Meaning B has no signal, on any page type"), **V34 part 5(a)**, accepted and not pinned (5(b) is unreachable; see FW-1 in the ledger), and **V34 part 5(c)**, accepted by #7 and fixtured since blueprint v10.
 
 ### Test coverage
 
-#### FW-1 — Pin V34 part 5's Blog-module-off false-active directions
+#### FW-7 — Render coverage for the theme featured-image path
 
-Observe the two false-active directions of V34 part 5, which occur only with the Blog module off. This needs a second harness run with the module off, not another fixture.
+The slot rule's theme branch has had no render coverage since blueprint v6 pinned the Blog module ON. A second pass with the module off, in a sibling script run by `run.sh`, reads the theme pair through the marker blocks, with one new post fixture so both theme callbacks are read.
 
-Detail home: [#8](../../../issues/8)
+Detail home: [#19](../../../issues/19)
 
-Progress: Not started.
+Progress: Built on branch `feat/fw-7-theme-path-coverage`.
 
 Blocked by: —  •  Interacts with: —
 
@@ -105,6 +105,7 @@ Append-only ledger. Ids are **permanent**: a retired id is never reused or reass
 
 | ID | Item | Outcome | Landed / detail home |
 |---|---|---|---|
+| FW-1 | Pin V34 part 5's Blog-module-off false-active directions | Retired. 5(b) is unreachable: WP_Query sets `is_single` or `is_page` on every attachment request, so no singular request reaches neither theme callback. 5(a) is accepted and not pinned: it needs the deprecated Page Header module on a Blog-module-off site. Superseded by FW-7 | 2026-12-09, [#8](../../../issues/8); V34 part 5 in `architecture.md` |
 | FW-5 | Move the fixtures to a dedicated `layout-conditions` site | Landed. The suite runs on its own site, and the shared testbed is cleaned of the old fixtures, menu and options. Secondary Nav stays on there for a sibling blueprint's test. The `core-structures` baseline belongs to the environment's tracker | 2026-11-27, PR #13; [`design-history/layout-conditions-site.md`](design-history/layout-conditions-site.md) |
 | FW-6 | Read Layout Elements from GeneratePress's own result | Landed. The Detector takes the Layout Elements GP applies from GP's own record, with no query or condition replay of its own | 2026-12-09, PR #18; [`design-history/layout-element-query.md`](design-history/layout-element-query.md) |
 
