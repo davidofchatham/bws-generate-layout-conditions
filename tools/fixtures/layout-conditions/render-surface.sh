@@ -111,23 +111,6 @@ DOMAINS=$(docker compose exec -T litespeed \
 DOMAIN_ARR=(${DOMAINS//,/ })
 MAIN="${DOMAIN_ARR[0]}"
 
-# ALL http goes through a container curl, never the host's.
-#
-# --network host is REQUIRED, not incidental: --resolve points at 127.0.0.1, and
-# inside a bare container that is the container itself, so every request fails to
-# connect. curl then writes nothing to stdout and, with -sS piped to a grep,
-# that reads as "marker absent" — i.e. every absence assertion PASSES against an
-# empty body. Cost me a full false-green pass while writing this file; the
-# response-sanity check below exists so it cannot happen silently again.
-#
-# -k deliberate: this tests RENDERED OUTPUT, not certificate trust.
-CURL_IMG='curlimages/curl:latest'
-
-# Cache-bust every request. LiteSpeed serves x-litespeed-cache: hit aggressively
-# here, and a cached body predates whatever change is being verified — the
-# failure looks like "the fix did not work" when the fix was never fetched.
-NONCE="t11-$$"
-
 # OPCACHE. The nastier of the two caches, and the one that produces FALSE GREENS.
 #
 # This container runs opcache.revalidate_freq=120, so PHP re-checks file mtimes
@@ -148,10 +131,13 @@ echo "recycling lsphp workers (defeats opcache.revalidate_freq=120)"
 bash ./bin/recycle-lsphp.sh || err "could not recycle lsphp workers — renders may be from pre-edit bytecode"
 sleep 2
 
+# ALL http goes through the env's bin/fetch.sh. It busts the LiteSpeed cache and
+# exits nonzero on a response that would test nothing (none, an empty 200,
+# truncated HTML), which an absence assertion would otherwise pass against.
+# err exits the $( ) subshell and set -e then stops the run, so call it only as
+# a plain VAR=$(fetch ...), with no `|| true`.
 fetch(){
-    docker run --rm --network host "${CURL_IMG}" \
-        -sS -k --resolve "${MAIN}:443:127.0.0.1" \
-        "https://${MAIN}/${1}/?nocache=${NONCE}" 2>/dev/null
+    bash ./bin/fetch.sh "${MAIN}/${1}/" || err "no usable response for /${1}/ — see the fetch: line above"
 }
 
 # ---------------------------------------------------------------------------
@@ -173,14 +159,7 @@ IMG_CLASS='[" ]page-header-image'
 echo ""
 echo "0. preconditions (site: ${SITE}, domain: ${MAIN})"
 
-BASELINE=$(fetch 'lc-page-baseline' || true)
-
-[ -n "${BASELINE}" ] || err "empty response for lc-page-baseline — check --network host and that the stack is up. Every absence assertion would pass vacuously against this."
-
-case "${BASELINE}" in
-    *'</html>'*) ok "baseline response is a complete HTML document ($(printf '%s' "${BASELINE}" | wc -c) bytes)" ;;
-    *) err "baseline response is not complete HTML — refusing to assert against a truncated body" ;;
-esac
+BASELINE=$(fetch 'lc-page-baseline')
 
 # Blueprint v2 preconditions. Each of these was ABSENT at v1, and each absence
 # turns a specific assertion below into a vacuous pass. Checked on the baseline
@@ -201,7 +180,7 @@ esac
 # `page-header-image` on a page.
 #
 # This matters because the module CHOOSES the path: when active it removes both
-# theme actions unconditionally at wp:50 (blog/functions/images.php:164-165). With
+# theme actions unconditionally at wp:50 (generate_blog_setup(), GP Premium 2.5.6). With
 # it inactive — the state through blueprint v5 — section 2 exercised only
 # the theme half, and the plugin's suppression covered only that half and passed
 # green while the toggle did nothing at all on a Blog-module-active site (B8).
@@ -245,8 +224,9 @@ esac
 # reported separately by bws_glc_owns_disable_elements(); a lost race is a
 # degradation to the fallback, not a failure of suppression.
 #
-# Asserted as the ABSENCE of GP's exact rule strings (functions.php:40-68) on
-# pages whose toggle is ON. Matching the literal upstream CSS rather than a
+# Asserted as the ABSENCE of GP's exact rule strings
+# (generate_disable_elements(), GP Premium 2.5.6) on pages whose toggle is ON.
+# Matching the literal upstream CSS rather than a
 # generic 'display:none' matters: the theme and blocks emit unrelated
 # display:none rules on every page including baseline, so a generic count cannot
 # discriminate and would fail on the control.
@@ -254,15 +234,10 @@ esac
 echo ""
 echo "1. CSS-neutralize suppresses GP's per-post rules (V12)"
 
-FEATURED=$(fetch 'lc-page-metabox-featured' || true)
-SECNAV=$(fetch 'lc-page-metabox-secondary-nav' || true)
-NAV=$(fetch 'lc-page-metabox-nav' || true)
-PHPREM=$(fetch 'lc-page-metabox-php-removed' || true)
-
-for name in FEATURED SECNAV NAV PHPREM; do
-    body="${!name}"
-    [ -n "${body}" ] || err "empty response for ${name} — aborting rather than asserting against nothing"
-done
+FEATURED=$(fetch 'lc-page-metabox-featured')
+SECNAV=$(fetch 'lc-page-metabox-secondary-nav')
+NAV=$(fetch 'lc-page-metabox-nav')
+PHPREM=$(fetch 'lc-page-metabox-php-removed')
 
 # Blueprint v3 precondition. T10's over-suppression checks (section 5) assert the
 # featured image STILL renders on the two nav-toggle pages; at v2 neither carried
@@ -361,8 +336,9 @@ esac
 # The claim: _generate-disable-nav PHP-kills the SOURCE nav (#site-navigation)
 # via the generate_navigation_location filter, but the <nav id="mobile-header">
 # WRAPPER is rendered gated only on mobile_header !== 'disable'
-# (generate-menu-plus.php:1082) and is hidden by CSS alone. So with the CSS
-# neutralized, the wrapper is re-exposed — a real regression, and precisely what
+# (checked inside generate_menu_plus_mobile_header(), GP Premium 2.5.6) and is
+# hidden by CSS alone. So with the CSS neutralized, the wrapper is re-exposed —
+# a real regression, and precisely what
 # T10's PHP suppression exists to close.
 # ---------------------------------------------------------------------------
 echo ""
@@ -478,9 +454,10 @@ esac
 # disables the content title; only a rendered archive can falsify it. If that
 # belief is wrong, the whole off-singular short-circuit is wrong with it.
 #
-# The mechanism under test (class-layout.php:324) is one unguarded
-# add_filter( 'generate_show_title', '__return_false' ). On an archive that
-# filter gates the ITEM titles inside loop cards (content.php:35), while the
+# The mechanism under test (GeneratePress_Site_Layout::after_setup(), GP Premium
+# 2.5.6) is one unguarded add_filter( 'generate_show_title', '__return_false' ).
+# On an archive that filter gates the ITEM titles inside loop cards
+# (content.php:35), while the
 # <h1 class="page-title"> heading comes from a different hook entirely
 # (generate_archive_title, archive.php:34). So one element produces both halves:
 # item titles gone, heading intact.
@@ -498,14 +475,7 @@ esac
 echo ""
 echo "6. V31 — content title = the page-title role, not the loop cards"
 
-ARCHIVE=$(fetch 'category/lc-archive' || true)
-
-[ -n "${ARCHIVE}" ] || err "empty response for /category/lc-archive/ — every assertion in this section is presence/absence against the body and would pass vacuously."
-
-case "${ARCHIVE}" in
-    *'</html>'*) ok "archive response is a complete HTML document ($(printf '%s' "${ARCHIVE}" | wc -c) bytes)" ;;
-    *) err 'archive response is not complete HTML — refusing to assert against a truncated body' ;;
-esac
+ARCHIVE=$(fetch 'category/lc-archive')
 
 # An EMPTY archive 404s, and a 404 satisfies both absence checks below for the
 # wrong reason. Prove the loop rendered at least one post first.
@@ -563,8 +533,9 @@ esac
 #     is handed, so a wrong key is invisible there and silently inert here. B6
 #     is the precedent: a fixture can carry the right shape and match nothing.
 #   * THE UNGATED CLAIM. GP adds its has_nav_menu filter with no is_singular()
-#     guard (class-layout.php:311), so ONE element must reach a singular page and
-#     an archive. lc-el-layout-secondary-nav carries both display conditions, so
+#     guard (GeneratePress_Site_Layout::after_setup(), GP Premium 2.5.6), so ONE
+#     element must reach a singular page and an archive.
+#     lc-el-layout-secondary-nav carries both display conditions, so
 #     a regression that re-gates either side fails here by name.
 #
 # ASYMMETRY, deliberate: on the singular page both halves are asserted — the
@@ -579,14 +550,7 @@ esac
 echo ""
 echo "7. V32 — secondary nav config-replay on singular + archive"
 
-ELSECNAV=$(fetch 'lc-page-layout-secondary-nav' || true)
-
-[ -n "${ELSECNAV}" ] || err "empty response for lc-page-layout-secondary-nav — reseed layout-conditions. Every assertion in this section would pass vacuously."
-
-case "${ELSECNAV}" in
-    *'</html>'*) ok "lc-page-layout-secondary-nav is a complete HTML document ($(printf '%s' "${ELSECNAV}" | wc -c) bytes)" ;;
-    *) err 'lc-page-layout-secondary-nav response is not complete HTML — refusing to assert against a truncated body' ;;
-esac
+ELSECNAV=$(fetch 'lc-page-layout-secondary-nav')
 
 case "${ELSECNAV}" in
     *'id="secondary-navigation"'*) bad '#secondary-navigation STILL RENDERS under a Layout Element secondary-nav disable — GP is not applying the element (check the _generate_disable_secondary_navigation key) or the fixture does not match this page.' ;;
@@ -599,7 +563,7 @@ case "${ELSECNAV}" in
 esac
 
 case "${ARCHIVE}" in
-    *'gp-no-secondary-nav'*) ok 'gp-no-secondary-nav emitted on the ARCHIVE — the replay branch is ungated, matching GP (class-layout.php:311)' ;;
+    *'gp-no-secondary-nav'*) ok 'gp-no-secondary-nav emitted on the ARCHIVE — the replay branch is ungated, matching GP (GeneratePress_Site_Layout::after_setup(), GP Premium 2.5.6)' ;;
     *) bad 'gp-no-secondary-nav MISSING on /category/lc-archive/ — the replay branch is gated on is_singular() while GP is not, so a Layout Element disables the nav there while the rule reports it active.' ;;
 esac
 
@@ -650,14 +614,7 @@ esac
 echo ""
 echo "8. V21 — featured image = the per-post toggle, on every page type"
 
-HERO=$(fetch 'lc-page-hero' || true)
-
-[ -n "${HERO}" ] || err "empty response for lc-page-hero — every assertion in this section is presence/absence against the body and would pass vacuously."
-
-case "${HERO}" in
-    *'</html>'*) ok "lc-page-hero is a complete HTML document ($(printf '%s' "${HERO}" | wc -c) bytes)" ;;
-    *) err 'lc-page-hero response is not complete HTML — refusing to assert against a truncated body' ;;
-esac
+HERO=$(fetch 'lc-page-hero')
 
 # Liveness precondition, same discipline as the loop-card check in section 6 and
 # for the same reason: if the Page Hero element is not applying to this page then
@@ -775,23 +732,9 @@ esac
 echo ""
 echo "9. issue #5 — post setting vs theme slot, via conditioned blocks"
 
-KILL=$(fetch 'lc-page-featured-kill' || true)
+KILL=$(fetch 'lc-page-featured-kill')
 
-[ -n "${KILL}" ] || err "empty response for lc-page-featured-kill — reseed layout-conditions. Every assertion in this section would pass vacuously."
-
-case "${KILL}" in
-    *'</html>'*) ok "lc-page-featured-kill is a complete HTML document ($(printf '%s' "${KILL}" | wc -c) bytes)" ;;
-    *) err 'lc-page-featured-kill response is not complete HTML — refusing to assert against a truncated body' ;;
-esac
-
-CT=$(fetch 'lc-page-content-template' || true)
-
-[ -n "${CT}" ] || err "empty response for lc-page-content-template — reseed layout-conditions (blueprint v10). Every assertion on that row would pass vacuously."
-
-case "${CT}" in
-    *'</html>'*) ok "lc-page-content-template is a complete HTML document ($(printf '%s' "${CT}" | wc -c) bytes)" ;;
-    *) err 'lc-page-content-template response is not complete HTML — refusing to assert against a truncated body' ;;
-esac
+CT=$(fetch 'lc-page-content-template')
 
 # The thumbnails, read from the response rather than trusted. GP renders no
 # page-header-image on a page with no featured image under ANY configuration, so
@@ -897,7 +840,7 @@ esac
 # leave the slot empty when a Layout Element switches the image off and nothing
 # replaces it. The thumbnail precondition above is what makes this falsifiable.
 case "${KILL}" in
-    *${IMG_CLASS}*) bad 'kill-switch page renders a page-header-image wrapper on a page whose Layout Element disables the featured image. Either the element is not applying (verify.php §8 checks its display condition and its meta key) or GP no longer removes the callbacks at class-layout.php:316-320 — in which case the slot rule'"'"'s premise is wrong, not its code.' ;;
+    *${IMG_CLASS}*) bad 'kill-switch page renders a page-header-image wrapper on a page whose Layout Element disables the featured image. Either the element is not applying (verify.php §8 checks its display condition and its meta key) or GP no longer removes the callbacks in GeneratePress_Site_Layout::after_setup() (GP Premium 2.5.6) — in which case the slot rule'"'"'s premise is wrong, not its code.' ;;
     *) ok 'kill-switch page: GP leaves the featured-image slot EMPTY with nothing drawing in its place (the fixture the slot rule was missing)' ;;
 esac
 

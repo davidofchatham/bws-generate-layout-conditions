@@ -38,35 +38,44 @@ if ( ! function_exists( 'generate_disable_elements' ) ) {
  *
  * Mechanism per surface, each matching what GP itself does elsewhere:
  *   - Secondary nav   -> has_nav_menu filter. GP's Layout Element uses this exact
- *                        filter with an identical body (class-layout.php:312,534).
- *                        Preferred over remove_action on the render: the same
- *                        gate gores the enqueue (secondary-nav/functions.php:40),
- *                        body classes (:837) and color scripts (:1181), so
+ *                        filter with an identical body (registered in
+ *                        GeneratePress_Site_Layout::after_setup(), callback
+ *                        GeneratePress_Site_Layout::disable_secondary_navigation(),
+ *                        GP Premium 2.5.6). Preferred over remove_action on the
+ *                        render: the same
+ *                        gate gores the enqueue (generate_secondary_nav_enqueue_scripts()),
+ *                        body classes (generate_secondary_nav_body_classes()) and
+ *                        color scripts (generate_secondary_color_scripts()), so
  *                        filtering cleans up the satellite CSS/classes too rather
  *                        than orphaning them.
  *   - Featured image  -> remove_action x5, matching GP's own Layout Element
- *                        (class-layout.php:316-320) rather than half of it.
- *                        TWO render paths carry this image and only one is live
+ *                        (GeneratePress_Site_Layout::after_setup(), GP Premium
+ *                        2.5.6) rather than half of it. TWO render paths carry
+ *                        this image and only one is live
  *                        at a time (B8): the theme's page-header path
  *                        (featured-images.php:96 / :114) and the GP Premium Blog
  *                        module's `generate_blog_single_featured_image`. When the
  *                        Blog module is active it removes BOTH theme actions
- *                        itself, unconditionally, at wp:50 (blog/functions/
- *                        images.php:164-165) and adds its own callback on one of
+ *                        itself, unconditionally, at wp:50 in generate_blog_setup()
+ *                        (GP Premium 2.5.6) and adds its own callback on one of
  *                        three hooks chosen by the Customizer image position
- *                        (:169-181). So removing only the theme pair is a no-op
+ *                        (same function). So removing only the theme pair is a no-op
  *                        on exactly the sites where it matters — see B8. All three
  *                        blog positions are removed because the position is a
  *                        global setting this plugin does not read.
  *                        GP's metabox module has no PHP path for either — hence
  *                        the V24 regression, and its CSS rule covered both paths
  *                        (the blog markup also emits `page-header-image` /
- *                        `page-header-image-single`, images.php:266-270), so the
- *                        PHP replacement has to cover both too.
- *   - #mobile-header  -> remove_action (generate-menu-plus.php:1070). V25: the
+ *                        `page-header-image-single`, from
+ *                        generate_blog_single_featured_image(), GP Premium
+ *                        2.5.6), so the PHP replacement has to cover both too.
+ *   - #mobile-header  -> remove_action of generate_menu_plus_mobile_header, the
+ *                        callback GP Premium 2.5.6 Menu Plus adds on
+ *                        generate_after_header at priority 5. V25: the
  *                        primary-nav toggle PHP-kills the SOURCE nav but leaves
  *                        the <nav id="mobile-header"> wrapper, gated only on
- *                        mobile_header !== 'disable' (:1082) and hidden by CSS.
+ *                        mobile_header !== 'disable' (checked inside that same
+ *                        callback) and hidden by CSS.
  *
  * Priority 60 on `wp`: after GP's own metabox setup (generate_disable_elements_setup,
  * wp:50) and after the Elements loader (wp:10), while every target renders later
@@ -145,7 +154,8 @@ function bws_glc_disable_secondary_nav( $has_nav_menu, $location ) {
  * generate_de_scripts() callback on wp_enqueue_scripts at priority 50, whose whole
  * body is one wp_add_inline_style() of generate_disable_elements()'s return value
  * onto the 'generate-style' handle. (Stamped GP Premium 2.5.5 and 2.5.6, identical
- * in both; source read recorded in the private bws-reference notes.) Removing a registration that already exists has no ordering
+ * in both; see the shared reference notes (GP Premium, Disable Elements).)
+ * Removing a registration that already exists has no ordering
  * problem — any hook before wp_enqueue_scripts works. Verified by forcing the
  * losing load order: GP owned the definition and the CSS was still suppressed.
  *

@@ -27,7 +27,7 @@
  * WHAT THIS FILE CANNOT COVER: rendered output. Whether GP actually emits
  * `#mobile-header`, or whether CSS-neutralize re-exposes it (V24/V25), is not
  * observable from wp-cli at any query state — those need a real HTTP request
- * (see the dcurl helper in the env's bin/smoke.sh).
+ * (render-surface.sh, through the env's bin/fetch.sh).
  */
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
@@ -103,7 +103,7 @@ foreach ( $manifest['pages'] as $slug => $page ) {
 // GB Pro conditions (v8). Publish status is not cosmetic here either, and it
 // fails in the DANGEROUS direction: check_block_conditions() returns the block
 // content UNTOUCHED for any status other than publish
-// (block-conditions.php:77), so a draft condition is not a failed condition —
+// (GB Pro 2.5.0 and 2.8.0), so a draft condition is not a failed condition —
 // it is no condition, and every conditioned marker renders unconditionally.
 $condition_ids = array();
 
@@ -134,7 +134,8 @@ foreach ( $manifest['elements'] as $slug => $element ) {
 	}
 
 	// publish is not cosmetic: GP's element loader queries publish-only
-	// (elements.php:36), so a draft fixture is invisible to the whole system.
+	// (GP Premium 2.5.6, `generate_premium_do_elements()`), so a draft fixture
+	// is invisible to the whole system.
 	if ( 'publish' !== get_post_status( $id ) ) {
 		$bad( "element {$slug} (#{$id}) is not published — GP will never load it" );
 		continue;
@@ -189,7 +190,8 @@ if ( $exc_id ) {
 }
 
 // Block elements whose type GP's switch does not name need _generate_hook.
-// `page-hero` and `hook` are both in that set (class-block.php:110-140), so with
+// `page-hero` and `hook` are both in that set (GP Premium 2.5.6, the hook
+// `switch` in `GeneratePress_Block_Element::__construct()`), so with
 // the key absent the loader returns at `if ( ! $hook )` — before registering
 // either the render callback or the wp:100 remove_elements that performs the
 // relocation. lc-el-page-hero was in exactly that state from v1 to v6 and was
@@ -304,7 +306,8 @@ if ( ! $archive_term ) {
 // The gap this closes bit for three blueprint versions. Both archive elements
 // stored their display-condition `object` as the term SLUG. GP resolves a
 // taxonomy archive to rule `taxonomy:{taxonomy}` with object = the term **ID**
-// (class-conditions.php:225-231) and compares with a non-strict in_array(), so
+// (GP Premium 2.5.6, `GeneratePress_Conditions::get_current_location()`)
+// and compares with a non-strict in_array(), so
 // under PHP 8 `7 == 'slug'` is false and neither element ever applied to
 // /category/lc-archive/. Every existing check still passed: the elements existed,
 // were published, carried the right meta, and answered the right meta_query.
@@ -384,8 +387,9 @@ if ( ! class_exists( 'GeneratePress_Conditions' ) ) {
 //
 // The featured image has two render paths. The GP Premium Blog module picks:
 // active, it removes the theme's page-header actions unconditionally at wp:50
-// (blog/functions/images.php:164-165) and renders its own callback instead. The
-// module state was never pinned here, and the earlier shared site had it OFF — so every
+// (GP Premium 2.5.6, `generate_blog_setup()`) and renders its own callback
+// instead. The module state was never pinned here, and the earlier shared site
+// had it OFF — so every
 // featured-image assertion in this blueprint ran against the theme path alone,
 // and a suppression covering only that path passed green while doing nothing on
 // a Blog-module-active site. That is B8, and it was live on Site H.
@@ -446,8 +450,10 @@ WP_CLI::log( '' );
 WP_CLI::log( '8. GB Pro conditions + the kill switch (v8, issue #5)' );
 
 // The feature flag, not just the plugin. GB Pro gates the entire render_block
-// filter on it (block-conditions.php:22): off, the conditions are stored,
-// readable, and never consulted — so every marker renders and every presence
+// filter on it (GB Pro 2.5.0 and 2.8.0,
+// `GenerateBlocks_Pro_Block_Conditions::init()`): off, the conditions are
+// stored, readable, and never consulted — so every marker renders and every
+// presence
 // assertion in render-surface.sh §9 goes green while no rule is evaluated.
 if ( ! function_exists( 'generateblocks_pro_block_conditions_enabled' ) ) {
 	$bad( 'generateblocks_pro_block_conditions_enabled() ABSENT — GB Pro is not loaded, so no marker block is conditioned on anything.' );
@@ -537,8 +543,9 @@ if ( ! class_exists( 'GenerateBlocks_Pro_Conditions' ) ) {
 // The failure this catches is the one that fails GREEN in every direction: an
 // unresolved {{condition:...}} placeholder makes absint() return 0, GB Pro reads
 // 0 as "no condition set" and returns the block content untouched
-// (block-conditions.php:70), so the marker renders on every page and the
-// combination table's presence assertions all pass while its absence assertions
+// (GB Pro 2.5.0 and 2.8.0, `check_block_conditions()`), so the marker renders
+// on every page and the combination table's presence assertions all pass while
+// its absence assertions
 // all fail — which reads like a Detector regression, not a seeding one.
 //
 // Checked on the STORED post_content of every fixture in the table, page and

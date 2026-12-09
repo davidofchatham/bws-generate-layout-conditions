@@ -124,8 +124,9 @@ $non_layout
 	? $bad( 'non-layout elements returned: ' . implode( ',', $non_layout ) )
 	: $ok( 'every returned id is _generate_element_type=layout' );
 
-// Publish-only. GP's own loader queries publish-only (elements.php:36); the
-// adapter must agree or it reports elements GP will never run.
+// Publish-only. GP's own loader queries publish-only (GP Premium 2.5.6,
+// `generate_premium_do_elements()`); the adapter must agree or it reports
+// elements GP will never run.
 $non_published = array();
 foreach ( $header_ids as $id ) {
 	if ( 'publish' !== get_post_status( (int) $id ) ) {

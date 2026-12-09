@@ -4,9 +4,10 @@
  *
  * Proves the observation V2 rests on: a Block Element assigned to
  * generate_header / generate_footer UNCONDITIONALLY remove_action()s the native
- * construct to claim the hook (class-block.php:169-175, verified on GP Premium
- * 2.5.6). The removal is keyed on the RESOLVED HOOK NAME and reads no disable
- * meta whatsoever — so `! has_action( 'generate_header', 'generate_construct_header' )`
+ * construct to claim the hook (`GeneratePress_Block_Element::__construct()`,
+ * verified on GP Premium 2.5.6). The removal is keyed on the RESOLVED HOOK NAME
+ * and reads no disable meta whatsoever — so `! has_action( 'generate_header',
+ * 'generate_construct_header' )`
  * reports "header disabled" on every page carrying such an element, regardless
  * of whether the user disabled anything.
  *
@@ -83,8 +84,9 @@ $by_name = function ( $post_type, $name ) {
  *
  * Note what this does NOT restore: anything the `wp` action did as a side
  * effect. wp() calls $wp->main(), which fires `wp`, which is where
- * generate_premium_do_elements() instantiates elements (elements.php:25) and
- * therefore where the remove_action() fires. That side effect is the subject of
+ * generate_premium_do_elements() (hooked on `wp` by GP Premium 2.5.6)
+ * instantiates elements and therefore where the remove_action() fires. That
+ * side effect is the subject of
  * this test, so it is deliberately left in place — see the ORDER note above.
  */
 $with_query = function ( $args, callable $fn ) {
@@ -212,7 +214,8 @@ false === $baseline_states['footer']
 //
 // Visiting lc-page-poisoned instantiates the two Block Elements. Their display
 // conditions resolve (the query is bootstrapped), the hook resolves to
-// generate_header / generate_footer, and class-block.php:169-175 strips the
+// generate_header / generate_footer, and
+// `GeneratePress_Block_Element::__construct()` (GP Premium 2.5.6) strips the
 // native construct — with no disable meta anywhere in the picture.
 //
 // This is a one-way door within this process. Everything after it observes a

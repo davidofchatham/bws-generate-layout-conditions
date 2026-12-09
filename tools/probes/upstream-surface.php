@@ -85,7 +85,8 @@ if ( ! interface_exists( 'GenerateBlocks_Pro_Condition_Interface' ) ) {
 $ok( 'GB Pro conditions API and GeneratePress_Conditions both present' );
 
 /* ---------------------------------------------------------------------------
- * 1. Registry::register() — the entry point (class-condition.php:29,38).
+ * 1. Registry::register() — the entry point (both calls in
+ *    bws_glc_register_conditions(), includes/class-condition.php).
  *
  * The plugin calls it statically with exactly ($type, $args, $classname). A
  * reordering or an added required param breaks registration silently: register()
@@ -132,7 +133,8 @@ $m_register->getNumberOfRequiredParameters() === 3
  * 2. The interface contract.
  *
  * register() rejects any class not implementing GenerateBlocks_Pro_Condition_Interface
- * (class-conditions-registry.php:55-58) — and rejects it by RETURNING FALSE, not
+ * (GenerateBlocks_Pro_Conditions_Registry::register(), same check in GB Pro 2.5.0
+ * and 2.8.0) — and rejects it by RETURNING FALSE, not
  * by erroring. So a method added to the interface removes both our conditions
  * from the UI with no diagnostic at all. This is the highest-value assertion in
  * the file.
@@ -201,8 +203,9 @@ foreach ( array( 'get_operators_for_rule', 'sanitize_value' ) as $inherited ) {
 /* ---------------------------------------------------------------------------
  * 3. The registration hook.
  *
- * class-condition.php:26 attaches to generateblocks_register_conditions. Renamed
- * upstream, our callback never fires and both conditions disappear.
+ * includes/class-condition.php attaches bws_glc_register_conditions() to
+ * generateblocks_register_conditions. Renamed upstream, our callback never
+ * fires and both conditions disappear.
  * ------------------------------------------------------------------------- */
 
 WP_CLI::log( '' );
@@ -283,8 +286,9 @@ foreach ( $expected_slugs as $slug => $class ) {
  *
  * §4 proves the condition types registered. This proves the rules inside them
  * survive upstream's pipeline, which is a separate question: the abstract's
- * get_operators_for_rule() (class-condition-abstract.php:886) does not return
- * what the plugin registered — it looks the type up in
+ * get_operators_for_rule() (GenerateBlocks_Pro_Condition_Abstract, GB Pro 2.5.0
+ * and 2.8.0) does not return what the plugin registered — it looks the type up
+ * in
  * GenerateBlocks_Pro_Conditions::get_condition_types() and then FILTERS the list
  * by whether the rule supports multi-select, which it decides from the rule's own
  * value_type. A change to either half can silently drop an operator for a

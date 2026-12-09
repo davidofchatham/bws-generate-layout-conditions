@@ -72,8 +72,10 @@ foreach ( $manifest['requires_post_types'] as $post_type => $why ) {
 }
 
 // The feature flag, not just the plugin. GB Pro gates the whole `render_block`
-// filter on this (includes/extend/block-conditions.php:22), and with it off the
-// conditions are stored, readable and never consulted — the exact self-verifying
+// filter on this (GB Pro 2.5.0 and 2.8.0,
+// `GenerateBlocks_Pro_Block_Conditions::init()`), and with it off the
+// conditions are stored, readable and never consulted — the exact
+// self-verifying
 // inertness this blueprint keeps rediscovering (B6/B7/B9).
 //
 // A MISSING function is an error too, not a skip. Guarding this check on
@@ -133,8 +135,9 @@ $upsert = function ( $post_type, $post_name, array $args ) {
  * Write element meta, honouring GP's unset convention.
  *
  * GP's admin metabox DELETES a disable-meta row rather than storing a falsy
- * value (class-metabox.php:1872-1876), and the layout consumer only does a
- * truthy check. Writing '' would therefore produce a row the admin UI can
+ * value (GP Premium 2.5.6, `GeneratePress_Elements_Metabox::save()`), and the
+ * layout consumer only does a truthy check. Writing '' would therefore produce
+ * a row the admin UI can
  * never create — so null/'' means delete here too, and fixtures stay
  * byte-identical to what a human clicking the metabox would leave behind.
  *
@@ -255,8 +258,10 @@ foreach ( $manifest['conditions'] as $slug => $condition ) {
 
 	// update_post_meta directly, NOT $write_meta, and both halves of that are
 	// deliberate. `_gb_conditions` is REGISTERED meta carrying GB Pro's own
-	// sanitize_callback (class-conditions-post-type.php:242), which
-	// update_post_meta runs — so the stored value is byte-identical to what a
+	// sanitize_callback (GB Pro 2.8.0,
+	// `GenerateBlocks_Pro_Conditions_Post_Type::get_conditions_meta_args()`,
+	// called by `register_post_meta()`), which update_post_meta runs — so the
+	// stored value is byte-identical to what a
 	// REST write from the block editor produces, which is the standing bar for
 	// fixtures here. And $write_meta's delete-on-empty convention encodes GP's
 	// metabox behaviour, which has nothing to say about this key.
@@ -281,8 +286,9 @@ foreach ( $manifest['conditions'] as $slug => $condition ) {
  * Hard-errors on an unknown slug rather than leaving the literal in place. An
  * unresolved placeholder is the worst possible failure here — `absint('{{...}}')`
  * is 0, GB Pro treats 0 as "no condition" and returns the block content
- * untouched (block-conditions.php:70), so the marker renders unconditionally and
- * every presence assertion goes green while the rule is never consulted.
+ * untouched (GB Pro 2.5.0 and 2.8.0, `check_block_conditions()`), so the marker
+ * renders unconditionally and every presence assertion goes green while the
+ * rule is never consulted.
  */
 $resolve_content = function ( $content ) use ( &$condition_ids ) {
 	if ( ! is_string( $content ) || '' === $content ) {
@@ -386,8 +392,9 @@ foreach ( $manifest['pages'] as $slug => $page ) {
  *
  * THE TERM FORM IS NOT COSMETIC. `get_current_location()` resolves a taxonomy
  * archive to rule `taxonomy:{taxonomy}` with object = **`$queried_object->term_id`**
- * (class-conditions.php:225-231) — never the slug. show_data() then compares with
- * a non-strict `in_array()`, and under PHP 8 `7 == 'slug'` is FALSE, so a
+ * (GP Premium 2.5.6, `GeneratePress_Conditions`) — never the slug. show_data()
+ * then compares with a non-strict `in_array()`, and under PHP 8 `7 == 'slug'`
+ * is FALSE, so a
  * slug-valued object silently never matches. That is exactly how the archive
  * fixtures shipped from v1 through v3: seeded, verified, readable, and inert —
  * `lc-el-layout-featured-archive` never once applied to its archive, and
