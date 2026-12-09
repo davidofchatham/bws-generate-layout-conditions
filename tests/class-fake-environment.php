@@ -31,6 +31,9 @@ class BWS_GP_Fake_Environment implements BWS_GP_Environment {
 	/** @var string */
 	public $sidebar = 'no-sidebar';
 
+	/** @var bool GP Premium's Disable Elements module loaded (V35). On by default, as on every site seen so far. */
+	public $de_module_active = true;
+
 	/** @var array method => call count */
 	public $calls = array();
 
@@ -80,6 +83,11 @@ class BWS_GP_Fake_Environment implements BWS_GP_Environment {
 		}
 
 		return $this->conditions_result;
+	}
+
+	public function disable_elements_module_active() {
+		$this->tally( 'disable_elements_module_active' );
+		return $this->de_module_active;
 	}
 
 	public function sidebar_layout() {

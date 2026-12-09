@@ -164,7 +164,7 @@ class BWS_GP_Layout_Detector {
 
 	private static function is_header_disabled() {
 		// Post-meta branch (singular only, V3).
-		if ( self::post_metabox_disables( '_generate-disable-header' ) ) {
+		if ( self::module_metabox_disables( '_generate-disable-header' ) ) {
 			return true;
 		}
 
@@ -177,7 +177,7 @@ class BWS_GP_Layout_Detector {
 	// -----------------------------------------------------------------------
 
 	private static function is_footer_disabled() {
-		if ( self::post_metabox_disables( '_generate-disable-footer' ) ) {
+		if ( self::module_metabox_disables( '_generate-disable-footer' ) ) {
 			return true;
 		}
 
@@ -268,7 +268,7 @@ class BWS_GP_Layout_Detector {
 	// -----------------------------------------------------------------------
 
 	private static function is_featured_image_disabled() {
-		return self::post_metabox_disables( '_generate-disable-post-image' );
+		return self::module_metabox_disables( '_generate-disable-post-image' );
 	}
 
 	// -----------------------------------------------------------------------
@@ -371,7 +371,7 @@ class BWS_GP_Layout_Detector {
 	// -----------------------------------------------------------------------
 
 	private static function is_secondary_nav_disabled() {
-		if ( self::post_metabox_disables( '_generate-disable-secondary-nav' ) ) {
+		if ( self::module_metabox_disables( '_generate-disable-secondary-nav' ) ) {
 			return true;
 		}
 
@@ -395,6 +395,21 @@ class BWS_GP_Layout_Detector {
 		}
 
 		return (bool) self::env()->post_meta( self::env()->queried_object_id(), $meta_key );
+	}
+
+	/**
+	 * post_metabox_disables() for a key GP Premium's Disable Elements module owns.
+	 *
+	 * The meta outlives the module, and GP acts on it only while the module is
+	 * loaded, so a stale toggle on a site that switched the module off must read
+	 * as nothing (V35). Not for `_generate-disable-headline`: the theme reads that
+	 * one itself, module or not.
+	 *
+	 * @param string $meta_key e.g. '_generate-disable-header'
+	 * @return bool
+	 */
+	private static function module_metabox_disables( $meta_key ) {
+		return self::env()->disable_elements_module_active() && self::post_metabox_disables( $meta_key );
 	}
 
 	// -----------------------------------------------------------------------
