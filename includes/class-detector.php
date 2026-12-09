@@ -168,7 +168,7 @@ class BWS_GP_Layout_Detector {
 			return true;
 		}
 
-		// Layout-Element branch: query layout posts; replay conditions + disable meta.
+		// Layout-Element branch: the disable meta on the elements GP applies.
 		return self::layout_element_disables( '_generate_disable_site_header' );
 	}
 
@@ -413,43 +413,20 @@ class BWS_GP_Layout_Detector {
 	}
 
 	// -----------------------------------------------------------------------
-	// Config-replay helper: query Layout Elements, test conditions, check meta
+	// Layout Element helper: GP's applied elements, checked for one disable key
 	// -----------------------------------------------------------------------
 
 	/**
-	 * Returns true if any active Layout Element sets $disable_meta_key to a truthy value.
-	 *
-	 * "Active" = its display conditions pass for the current page (V4: all three
-	 * condition meta keys passed to show_data() to avoid false positives on excluded pages).
+	 * Returns true if any Layout Element GP applies to this request sets
+	 * $disable_meta_key to a truthy value. GP has already evaluated the display
+	 * conditions, so none are read here (V4).
 	 *
 	 * @param string $disable_meta_key e.g. '_generate_disable_site_header'
 	 * @return bool
 	 */
 	private static function layout_element_disables( $disable_meta_key ) {
-		$env = self::env();
-
-		if ( ! $env->can_replay_conditions() ) {
-			return false;
-		}
-
-		$layout_posts = $env->layout_element_ids( $disable_meta_key );
-
-		if ( empty( $layout_posts ) ) {
-			return false;
-		}
-
-		foreach ( $layout_posts as $element_id ) {
-			if ( ! $env->post_meta( $element_id, $disable_meta_key ) ) {
-				continue;
-			}
-
-			// Pass all three condition meta to conditions_pass() (V4).
-			// Normalize: post_meta returns '' when unset; show_data expects array-of-arrays (V23).
-			$display  = $env->post_meta( $element_id, '_generate_element_display_conditions' ) ?: array();
-			$exclude  = $env->post_meta( $element_id, '_generate_element_exclude_conditions' ) ?: array();
-			$users    = $env->post_meta( $element_id, '_generate_element_user_conditions' ) ?: array();
-
-			if ( $env->conditions_pass( $display, $exclude, $users ) ) {
+		foreach ( self::env()->layout_element_ids() as $element_id ) {
+			if ( self::env()->post_meta( $element_id, $disable_meta_key ) ) {
 				return true;
 			}
 		}

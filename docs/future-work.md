@@ -14,7 +14,6 @@
 - [Trackers](#trackers)
   - [Test coverage](#test-coverage)
   - [Detection scope](#detection-scope)
-  - [Performance](#performance)
 - [Closed / retired](#closed--retired)
 - [Maintenance](#maintenance)
 
@@ -98,18 +97,6 @@ Progress: Not started.
 
 Blocked by: code:a consumer needs the condition  •  Interacts with: —
 
-### Performance
-
-#### FW-6 — One Layout Element query per request
-
-Config-replay runs a separate `gp_elements` query for each of its four signals on every uncached front-end request. One memoized query for all Layout Elements, filtered per key by the per-element meta check that already exists, would replace them and shorten the code.
-
-Detail home: `.scratch/plans/layout-element-query.md`
-
-Progress: Not started.
-
-Blocked by: —  •  Interacts with: —
-
 ## Closed / retired
 
 Append-only ledger. Ids are **permanent**: a retired id is never reused or reassigned, and this ledger is the only record of the high-water mark. `T` ids are a closed historical sequence from before this file used `FW` ids; no new `T` id is minted. Where a landed task's detail is carried by no live document, the full prose is in the git history of this file (before 2026-08-12, when it was `docs/ROADMAP.md`).
@@ -119,6 +106,7 @@ Append-only ledger. Ids are **permanent**: a retired id is never reused or reass
 | ID | Item | Outcome | Landed / detail home |
 |---|---|---|---|
 | FW-5 | Move the fixtures to a dedicated `layout-conditions` site | Landed. The suite runs on its own site, and the shared testbed is cleaned of the old fixtures, menu and options. Secondary Nav stays on there for a sibling blueprint's test. The `core-structures` baseline belongs to the environment's tracker | 2026-11-27, PR #13; [`design-history/layout-conditions-site.md`](design-history/layout-conditions-site.md) |
+| FW-6 | Read Layout Elements from GeneratePress's own result | Landed. The Detector takes the Layout Elements GP applies from GP's own record, with no query or condition replay of its own | 2026-12-09, branch `feat/fw-6-read-gp-layout-elements`; [`design-history/layout-element-query.md`](design-history/layout-element-query.md) |
 
 ### Landed tasks
 

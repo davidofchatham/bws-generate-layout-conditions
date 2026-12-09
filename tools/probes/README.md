@@ -6,7 +6,7 @@ Neither file here writes anything, registers anything, or mutates global state. 
 
 ## The two files
 
-`registry-shape.php` **reports**. It dumps the upstream shape — registry methods and properties, `show_data()`'s signature, which classes are present — with no expectations at all. For exploring a new GB/GP version, or answering "what does this actually look like now", by hand.
+`registry-shape.php` **reports**. It dumps the upstream shape — registry methods and properties, which classes are present — with no expectations at all. For exploring a new GB/GP version, or answering "what does this actually look like now", by hand.
 
 `upstream-surface.php` **asserts** (T14). Same territory, but pinned to a recorded expectation and exiting non-zero on drift. This is the guard; registry-shape is the microscope.
 
@@ -28,7 +28,7 @@ That class of change — silent, upstream, total — is what this file is for.
 | condition interface | All 5 methods with exact parameter lists, **and that no method was added** — the silent-rejection case above. Plus that the abstract still implements the interface and still supplies concrete `get_operators_for_rule()` / `sanitize_value()`, which the plugin inherits rather than defines. |
 | registration hook | `generateblocks_register_conditions` is still fired. Renamed, our callback never runs. |
 | the two slugs | `gp_theme_element` / `gp_theme_sidebar` land in `get_all()`, point at our classes, keep `[is, is_not]`, and instantiate (V27). The end-to-end check: catches load-order and gating failures the reflection assertions cannot see. |
-| GP Premium | `show_data()` static and accepting ≥3 args (V4 — a two-arg replay reports excluded pages as disabled), and `generate_get_layout()` present (V26 — absent, every request reports `no-sidebar` with no error). |
+| GP Premium | `generate_get_layout()` present (V26 — absent, every request reports `no-sidebar` with no error). |
 
 ## When it fails
 

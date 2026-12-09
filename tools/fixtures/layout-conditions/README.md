@@ -106,17 +106,15 @@ categories those sections already cover.
 `seam-fidelity.php` asserts the **production adapter**
 (`BWS_GP_WP_Environment`) reads them correctly. It is the only thing pinning
 `BWS_GP_Fake_Environment` to reality: the fake encodes assumptions about
-`meta_query` semantics, `show_data()` arity, and the `generate_get_layout()`
+which Elements GP records as applied and the `generate_get_layout()`
 enum, and if one is wrong the unit suite still passes green while the plugin
-breaks. It tests the adapter, never the Detector. 30 assertions:
+breaks. It tests the adapter, never the Detector. 18 assertions:
 
 | Section | Pins |
 |---|---|
-| `layout_element_ids()` | The real `compare => '!='` clause matches a set key and — the part that matters — does **not** match a **deleted** row. GP deletes the row when a toggle is unset, and there is no JOIN row to compare, so an element with only `_generate_disable_featured_image` must not leak into the header query. Also: layout-type-only, publish-only, unknown key → empty. |
-| `conditions_pass()` | Real `show_data()` under a real main query. V4's three-arg replay proven discriminating both ways, plus an on-target/off-target control so an always-false `show_data()` can't make V4 pass for the wrong reason. Return type asserted `is_bool`. |
-| V23 (inside the above) | Proves raw `''` meta really is fatal — currently `TypeError: in_array(): Argument #2 ($haystack) must be of type array, string given` — and that `?: array()` fixes it. If upstream ever tolerates `''`, the first arm stops throwing and this **reports** it, rather than the normalization quietly becoming dead code. |
+| `layout_element_ids()` | GP's `$generate_elements` record, as the adapter reads it: a matching Layout Element is listed on its target, an excluded one is not (V4), the record is per request, and an applied Block Element is filtered out. Also the canary for GP renaming the global, which would otherwise read as every Layout Element disable being active. |
 | `sidebar_layout()` | All four seeded layouts return exactly the documented enum. A value outside it is flagged distinctly from a wrong-but-valid value: V26's membership math is unsafe in the first case, merely wrong in the second. |
-| request-state | `is_singular()` / `queried_object_id()` on both a page **and** the `category:lc-archive` archive — the non-singular branch (V22/T8) is unreachable if that goes true. Plus `post_meta()` returning `''` for unset (the V23 premise) and `has_hook()` against a known core callback. |
+| request-state | `is_singular()` / `queried_object_id()` on both a page **and** the `category:lc-archive` archive — the non-singular branch (V22/T8) is unreachable if that goes true. Plus `post_meta()` returning `''` for unset and `has_hook()` against a known core callback. |
 | `disable_elements_module_active()` | True with the module on, and in agreement with `generate_disable_elements_setup()` existing, since the module file alone defines both (V35). The module-off direction needs a run with the module off, so it is not asserted here. |
 
 `poisoned-signal.php` asserts the **premise** the other two take for granted:
@@ -190,7 +188,7 @@ does nothing is worse than none.
 
 This is a **reachable production state**, not just a test-env quirk: any site
 running GP Premium with the Elements module off hits the same
-`can_replay_conditions() === false` path.
+state: no Layout Element is ever applied.
 
 **GB Pro must be active, with block conditions enabled** (v8). `seed.php` checks
 both — the `gblocks_condition` post type must exist, and

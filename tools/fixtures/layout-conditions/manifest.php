@@ -521,10 +521,10 @@ return array(
 		),
 
 		// --- Layout Element with EXCLUDE + USER conditions (V4) ------------
-		// V4: config-replay must pass all THREE condition metas to
-		// show_data(). An element that matches on display but is knocked out
-		// by exclude is the only fixture that can catch a two-arg replay —
-		// display-only would report this page as disabled.
+		// V4: whether an element applies is GP's verdict, which covers all three
+		// condition metas. This element matches on display and is knocked out by
+		// exclude, so seam-fidelity.php asserts GP does not list it, and
+		// verify.php proves the fixture still discriminates.
 		//
 		// VERIFIED discriminating live:
 		//   show_data( $display, array(), array() ) === true   (would disable)

@@ -54,17 +54,5 @@ if ( class_exists( 'GenerateBlocks_Pro_Conditions_Registry' ) ) {
 	}
 }
 
-// show_data() signature — config-replay depends on arity + arg order (V4).
-if ( class_exists( 'GeneratePress_Conditions' ) && method_exists( 'GeneratePress_Conditions', 'show_data' ) ) {
-	$m      = new ReflectionMethod( 'GeneratePress_Conditions', 'show_data' );
-	$params = array_map(
-		function ( $p ) {
-			return '$' . $p->getName() . ( $p->isDefaultValueAvailable() ? ' = ' . var_export( $p->getDefaultValue(), true ) : '' );
-		},
-		$m->getParameters()
-	);
-	$log( 'show_data(' . implode( ', ', $params ) . ')' );
-}
-
 // generate_get_layout() — the sidebar enum source (V26).
 $log( 'generate_get_layout(): ' . ( function_exists( 'generate_get_layout' ) ? 'PRESENT' : 'ABSENT' ) );

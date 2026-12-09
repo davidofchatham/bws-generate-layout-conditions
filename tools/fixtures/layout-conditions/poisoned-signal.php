@@ -94,6 +94,9 @@ $with_query = function ( $args, callable $fn ) {
 	$saved_query = $wp_query;
 	$saved_the   = $wp_the_query;
 
+	// GP only ever adds to its applied-Elements record, so clear what an
+	// earlier query left.
+	$GLOBALS['generate_elements'] = array();
 	wp( $args );
 	$result = $fn();
 
@@ -163,9 +166,9 @@ foreach ( array( $el_header, $el_footer ) as $el_id ) {
 		: $ok( "element #{$el_id} carries no disable meta (false positive is by construction)" );
 }
 
-$env->can_replay_conditions()
-	? $ok( 'can_replay_conditions() true (GP Elements module present)' )
-	: $bad( 'can_replay_conditions() FALSE — Elements module off; elements never instantiate and nothing below is meaningful' );
+class_exists( 'GeneratePress_Conditions' )
+	? $ok( 'GP Elements module present' )
+	: $bad( 'GeneratePress_Conditions ABSENT — Elements module off; elements never instantiate and nothing below is meaningful' );
 
 // ---------------------------------------------------------------------------
 // 1. THE CONTROL — must run before anything touches lc-page-poisoned.

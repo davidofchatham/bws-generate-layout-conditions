@@ -213,44 +213,6 @@ foreach ( array( 'lc-el-page-hero', 'lc-el-block-archive-markers' ) as $block_sl
 }
 
 // ---------------------------------------------------------------------------
-// 3. The prod adapter's query finds the layout elements (seam fidelity).
-//
-// BWS_GP_WP_Environment::layout_element_ids() uses compare '!=' against ''.
-// GP DELETES unset rows, so this is really an existence test — worth pinning,
-// because a GP change to delete-on-unset would break it silently.
-// ---------------------------------------------------------------------------
-WP_CLI::log( '' );
-WP_CLI::log( '3. Adapter query (seam fidelity)' );
-
-$found = get_posts( array(
-	'post_type'      => 'gp_elements',
-	'post_status'    => 'publish',
-	'posts_per_page' => -1,
-	'fields'         => 'ids',
-	'meta_query'     => array(
-		array(
-			'key'   => '_generate_element_type',
-			'value' => 'layout',
-		),
-		array(
-			'key'     => '_generate_disable_site_header',
-			'value'   => '',
-			'compare' => '!=',
-		),
-	),
-) );
-
-in_array( $layout_id, $found, true )
-	? $ok( 'layout_element_ids() finds the header-disabling element' )
-	: $bad( 'layout_element_ids() MISSED the header-disabling element' );
-
-// The featured-image element must NOT appear — it disables a different key.
-$fa_id = $element_ids['lc-el-layout-featured-archive'];
-! in_array( $fa_id, $found, true )
-	? $ok( 'layout_element_ids() correctly excludes non-matching keys' )
-	: $bad( 'layout_element_ids() returned an element with no header disable' );
-
-// ---------------------------------------------------------------------------
 // 4. V4 — exclude conditions actually discriminate.
 //
 // THE fixture that justifies passing all three metas to show_data(). If both
