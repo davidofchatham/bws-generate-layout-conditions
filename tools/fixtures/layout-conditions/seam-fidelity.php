@@ -6,11 +6,10 @@
  * WordPress + GP Premium. It does NOT test the Detector.
  *
  * Why it exists: the unit suite runs the Detector against BWS_GP_Fake_Environment.
- * That fake ENCODES ASSUMPTIONS about what real WP/GP return — meta_query
- * semantics, show_data() arity and argument order, the generate_get_layout()
- * enum. If an assumption is wrong, or upstream changes it, every unit test still
- * passes and the plugin still breaks. This file is the only thing that pins the
- * fake to reality.
+ * That fake ENCODES ASSUMPTIONS about what real WP/GP return — which Elements
+ * GP records as applied, the generate_get_layout() enum. If an assumption is
+ * wrong, or upstream changes it, every unit test still passes and the plugin
+ * still breaks. This file is the only thing that pins the fake to reality.
  *
  * Run:
  *   bin/wp.sh <site> eval-file /plugins/bws-generate-layout-conditions/tools/fixtures/layout-conditions/seam-fidelity.php
@@ -63,6 +62,8 @@ $with_query = function ( $args, callable $fn ) {
 	$saved_query = $wp_query;
 	$saved_the   = $wp_the_query;
 
+	// GP only ever adds to its record, so clear what an earlier query left.
+	$GLOBALS['generate_elements'] = array();
 	wp( $args );
 	$result = $fn();
 
@@ -80,179 +81,59 @@ WP_CLI::log( 'layout-conditions seam fidelity (BWS_GP_WP_Environment)' );
 WP_CLI::log( '' );
 
 // ---------------------------------------------------------------------------
-// 1. layout_element_ids() — the real meta_query.
+// 1. layout_element_ids() — GP's own record of the applied Elements.
 //
-// The fake returns a hand-written array keyed by disable meta key. That is only
-// faithful if the real compare => '!=' clause actually behaves as assumed:
-// matching elements with the key set non-empty, and — critically — EXCLUDING
-// elements where the row was DELETED rather than set to ''. GP deletes the row
-// when a Layout Element toggle is unset, and in MySQL a '!=' meta_query on a
-// missing row does not match (no JOIN row to compare). Assert both directions.
+// The fake hands back a flat list. That is only faithful if GP still records
+// every Layout Element that passes its display conditions, and no other, in the
+// global the adapter reads. The global is not a public API, so this is also the
+// canary for a rename: renamed, the list is empty and every Layout Element
+// disable silently reads as active.
 // ---------------------------------------------------------------------------
-WP_CLI::log( '1. layout_element_ids() — meta_query semantics' );
+WP_CLI::log( '1. layout_element_ids() — the Elements GP applies' );
 
-$el_header_footer   = $by_name( 'gp_elements', 'lc-el-layout-header-footer' );
-$el_featured        = $by_name( 'gp_elements', 'lc-el-layout-featured-archive' );
-$el_excluded        = $by_name( 'gp_elements', 'lc-el-layout-excluded' );
+$el_header_footer = $by_name( 'gp_elements', 'lc-el-layout-header-footer' );
+$el_excluded      = $by_name( 'gp_elements', 'lc-el-layout-excluded' );
+$el_block         = $by_name( 'gp_elements', 'lc-el-header-block' );
+$page_disabled    = $by_name( 'page', 'lc-page-layout-disabled' );
+$page_excluded    = $by_name( 'page', 'lc-page-excluded' );
+$page_poisoned    = $by_name( 'page', 'lc-page-poisoned' );
 
-$header_ids = $env->layout_element_ids( '_generate_disable_site_header' );
-
-is_array( $header_ids )
-	? $ok( 'returns array' )
-	: $bad( 'returns ' . gettype( $header_ids ) . ', not array' );
-
-in_array( $el_header_footer, array_map( 'intval', $header_ids ), true )
-	? $ok( "header-disable element #{$el_header_footer} found" )
-	: $bad( "header-disable element #{$el_header_footer} NOT found — meta_query '!=' missed a set key" );
-
-// lc-el-layout-featured-archive sets _generate_disable_featured_image but NOT
-// _generate_disable_site_header — its row is absent. It must not appear here.
-! in_array( $el_featured, array_map( 'intval', $header_ids ), true )
-	? $ok( "featured-only element #{$el_featured} correctly absent (deleted row does not match '!=')" )
-	: $bad( "featured-only element #{$el_featured} LEAKED into header query — '!=' matched a missing row" );
-
-// Elements are filtered by _generate_element_type = 'layout'. Block Elements
-// carry no disable meta, but assert the type clause is doing work: the returned
-// set must contain only layout elements.
-$non_layout = array();
-foreach ( $header_ids as $id ) {
-	if ( 'layout' !== get_post_meta( (int) $id, '_generate_element_type', true ) ) {
-		$non_layout[] = (int) $id;
+foreach ( array( $el_header_footer, $el_excluded, $el_block, $page_disabled, $page_excluded, $page_poisoned ) as $fixture ) {
+	if ( ! $fixture ) {
+		WP_CLI::error( 'a section 1 fixture is MISSING — seed layout-conditions first' );
 	}
 }
-$non_layout
-	? $bad( 'non-layout elements returned: ' . implode( ',', $non_layout ) )
-	: $ok( 'every returned id is _generate_element_type=layout' );
 
-// Publish-only. GP's own loader queries publish-only (GP Premium 2.5.6,
-// `generate_premium_do_elements()`); the adapter must agree or it reports
-// elements GP will never run.
-$non_published = array();
-foreach ( $header_ids as $id ) {
-	if ( 'publish' !== get_post_status( (int) $id ) ) {
-		$non_published[] = (int) $id;
-	}
-}
-$non_published
-	? $bad( 'non-published elements returned: ' . implode( ',', $non_published ) )
-	: $ok( 'every returned id is published' );
+$applied = function ( $page_id ) use ( $env, $with_query ) {
+	return $with_query( 'page_id=' . $page_id, function () use ( $env ) {
+		return $env->layout_element_ids();
+	} );
+};
 
-// The featured-image key resolves its own distinct set (V22 / T8 path).
-$featured_ids = array_map( 'intval', $env->layout_element_ids( '_generate_disable_featured_image' ) );
-in_array( $el_featured, $featured_ids, true )
-	? $ok( "featured-disable element #{$el_featured} found under its own key" )
-	: $bad( "featured-disable element #{$el_featured} NOT found under _generate_disable_featured_image" );
+$on_target = $applied( $page_disabled );
 
-// A key no element sets must return empty, not everything.
-$bogus = $env->layout_element_ids( '_generate_disable_nonexistent_key_xyz' );
-array() === $bogus || empty( $bogus )
-	? $ok( 'unset key returns empty set' )
-	: $bad( 'unset key returned ' . count( $bogus ) . ' ids — clause is not filtering' );
+in_array( $el_header_footer, $on_target, true )
+	? $ok( "header/footer element #{$el_header_footer} listed on its target page" )
+	: $bad( "header/footer element #{$el_header_footer} NOT listed on its target — GP renamed or reshaped \$generate_elements" );
 
-// ---------------------------------------------------------------------------
-// 2. conditions_pass() — real show_data(), and the V23 '' fatal.
-//
-// V23 claims raw '' meta fatals show_data() and that normalizing to array()
-// fixes it. The Detector normalizes; the fake never sees the raw value. If V23
-// is wrong — or upstream started tolerating '' — the normalization is dead code
-// nobody would notice. Prove the fatal is real, then prove the fix.
-// ---------------------------------------------------------------------------
-WP_CLI::log( '' );
-WP_CLI::log( '2. conditions_pass() — show_data() against real query state' );
+// lc-el-layout-excluded displays and excludes the same page, so GP must drop it.
+$excluded_page = $applied( $page_excluded );
 
-$env->can_replay_conditions()
-	? $ok( 'can_replay_conditions() true (GeneratePress_Conditions present)' )
-	: $bad( 'can_replay_conditions() FALSE — GP Elements module off; rest of section is vacuous' );
+! in_array( $el_excluded, $excluded_page, true )
+	? $ok( "excluded element #{$el_excluded} not listed on the page it excludes (V4)" )
+	: $bad( "excluded element #{$el_excluded} listed on the page it excludes" );
 
-$page_excluded = $by_name( 'page', 'lc-page-excluded' );
-$page_disabled = $by_name( 'page', 'lc-page-layout-disabled' );
+! in_array( $el_header_footer, $excluded_page, true )
+	? $ok( 'header/footer element not listed off-target' )
+	: $bad( 'header/footer element listed off-target — the record is not per request' );
 
-$display = get_post_meta( $el_excluded, '_generate_element_display_conditions', true );
-$exclude = get_post_meta( $el_excluded, '_generate_element_exclude_conditions', true );
-$users   = get_post_meta( $el_excluded, '_generate_element_user_conditions', true );
-
-// V4: three-arg replay. Display alone matches this page; exclude knocks it out.
-// A two-arg replay would report the page disabled. This is the only fixture
-// that can catch that, and it only discriminates under a real main query.
-$display_only = $with_query( 'page_id=' . $page_excluded, function () use ( $env, $display ) {
-	return $env->conditions_pass( $display, array(), array() );
-} );
-
-$all_three = $with_query( 'page_id=' . $page_excluded, function () use ( $env, $display, $exclude, $users ) {
-	return $env->conditions_pass( $display, $exclude, $users );
-} );
-
-true === $display_only
-	? $ok( 'display-only arm returns true (element would apply)' )
-	: $bad( 'display-only arm returned ' . var_export( $display_only, true ) . ' — fixture no longer discriminates' );
-
-false === $all_three
-	? $ok( 'three-arg arm returns false (exclude honored) — V4 holds' )
-	: $bad( 'three-arg arm returned ' . var_export( $all_three, true ) . ' — exclude/user args ignored by show_data()' );
-
-// Return type: the Detector branches on this. A truthy non-bool would still
-// work today and break the moment someone uses ===.
-is_bool( $all_three )
-	? $ok( 'returns a real bool' )
-	: $bad( 'returns ' . gettype( $all_three ) . ' — adapter cast is not holding' );
-
-// Positive control on a different page: the header/footer element's own
-// display condition must pass on its target and fail elsewhere. Guards against
-// show_data() degrading to "always false", which would make the V4 assertion
-// above pass for the wrong reason.
-$hf_display = get_post_meta( $el_header_footer, '_generate_element_display_conditions', true );
-
-$hf_on_target = $with_query( 'page_id=' . $page_disabled, function () use ( $env, $hf_display ) {
-	return $env->conditions_pass( $hf_display, array(), array() );
-} );
-$hf_off_target = $with_query( 'page_id=' . $page_excluded, function () use ( $env, $hf_display ) {
-	return $env->conditions_pass( $hf_display, array(), array() );
-} );
-
-true === $hf_on_target
-	? $ok( 'header/footer element passes on its target page' )
-	: $bad( 'header/footer element FAILED on its own target — show_data() may be always-false' );
-
-false === $hf_off_target
-	? $ok( 'header/footer element fails off-target' )
-	: $bad( 'header/footer element passed off-target — location rules not evaluating' );
-
-// --- V23: the '' fatal ---------------------------------------------------
-// get_post_meta() returns '' for an unset key (WP convention). Call show_data()
-// with the raw value and confirm it is fatal, then confirm `?: array()` fixes
-// it. Both arms are wrapped: if upstream ever tolerates '', the first arm stops
-// throwing and this reports it instead of silently passing.
-$raw_unset = get_post_meta( $el_header_footer, '_generate_element_exclude_conditions', true );
-
-'' === $raw_unset
-	? $ok( "unset condition meta reads as '' (V23 premise holds)" )
-	: $bad( 'unset condition meta reads as ' . var_export( $raw_unset, true ) . " — not '', V23 premise changed" );
-
-$raw_fataled = $with_query( 'page_id=' . $page_disabled, function () use ( $env, $hf_display, $raw_unset ) {
-	try {
-		$env->conditions_pass( $hf_display, $raw_unset, $raw_unset );
-		return false;
-	} catch ( \Throwable $e ) {
-		return $e;
-	}
-} );
-
-if ( $raw_fataled instanceof \Throwable ) {
-	$ok( "raw '' is fatal to show_data(): " . get_class( $raw_fataled ) . ' — ' . $raw_fataled->getMessage() );
-} else {
-	$bad( "raw '' did NOT fatal — V23 no longer holds upstream; normalization may now be dead code" );
-}
-
-$normalized = $with_query( 'page_id=' . $page_disabled, function () use ( $env, $hf_display, $raw_unset ) {
-	return $env->conditions_pass( $hf_display, $raw_unset ?: array(), $raw_unset ?: array() );
-} );
-
-true === $normalized
-	? $ok( "`?: array()` normalization fixes it (V23 remedy verified)" )
-	: $bad( 'normalized call returned ' . var_export( $normalized, true ) . ' — expected true' );
+// A page where GP applies Block Elements too, so the type filter has work to do.
+! in_array( $el_block, $applied( $page_poisoned ), true )
+	? $ok( "applied Block Element #{$el_block} not listed" )
+	: $bad( "Block Element #{$el_block} listed — the type filter is not filtering" );
 
 // ---------------------------------------------------------------------------
-// 3. sidebar_layout() — the real enum.
+// 2. sidebar_layout() — the real enum.
 //
 // V26 does membership math against a fixed set of layout strings. If GP ever
 // returns a value outside it, that math dies silently. The fake just hands back
@@ -260,7 +141,7 @@ true === $normalized
 // documented enum for each seeded per-post layout.
 // ---------------------------------------------------------------------------
 WP_CLI::log( '' );
-WP_CLI::log( '3. sidebar_layout() — generate_get_layout() enum' );
+WP_CLI::log( '2. sidebar_layout() — generate_get_layout() enum' );
 
 $expected_enum = array( 'left-sidebar', 'right-sidebar', 'no-sidebar', 'both-sidebars' );
 
@@ -298,10 +179,10 @@ foreach ( $sidebar_cases as $slug => $expected ) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. The remaining seam methods, on a real request.
+// 3. The remaining seam methods, on a real request.
 // ---------------------------------------------------------------------------
 WP_CLI::log( '' );
-WP_CLI::log( '4. Request-state methods' );
+WP_CLI::log( '3. Request-state methods' );
 
 $page_baseline = $by_name( 'page', 'lc-page-baseline' );
 
@@ -343,7 +224,7 @@ if ( $archive_term && $archive_term->count ) {
 	$bad( 'category:lc-archive MISSING or empty — seed layout-conditions first' );
 }
 
-// post_meta(): '' for unset is the contract the fake implements and V23 rests on.
+// post_meta(): '' for unset is the contract the fake implements.
 '' === $env->post_meta( $page_baseline, '_generate_disable_nonexistent_key_xyz' )
 	? $ok( "post_meta() returns '' for an unset key" )
 	: $bad( 'post_meta() returned something other than \'\' for an unset key' );

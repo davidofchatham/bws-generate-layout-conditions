@@ -35,7 +35,7 @@ interface BWS_GP_Environment {
 	 *
 	 * @param int    $post_id Post ID.
 	 * @param string $key     Meta key.
-	 * @return mixed '' when unset (WP convention — callers normalize, V23).
+	 * @return mixed '' when unset (WP convention).
 	 */
 	public function post_meta( $post_id, $key );
 
@@ -50,30 +50,12 @@ interface BWS_GP_Environment {
 	public function has_hook( $hook, $callback );
 
 	/**
-	 * IDs of published Layout Elements whose $disable_meta_key is non-empty.
+	 * IDs of the Layout Elements GP Premium applies to this request. GP decides
+	 * at `wp`, so the list is empty where `wp` never fires (REST, AJAX, cron).
 	 *
-	 * @param string $disable_meta_key e.g. '_generate_disable_site_header'.
 	 * @return int[]
 	 */
-	public function layout_element_ids( $disable_meta_key );
-
-	/**
-	 * Whether GP's condition evaluator is available for config-replay.
-	 *
-	 * @return bool
-	 */
-	public function can_replay_conditions();
-
-	/**
-	 * GP's own condition evaluator — GeneratePress_Conditions::show_data().
-	 * Callers pass arrays only, already normalized from '' meta (V23).
-	 *
-	 * @param array $display Display conditions.
-	 * @param array $exclude Exclude conditions.
-	 * @param array $users   User/role conditions.
-	 * @return bool
-	 */
-	public function conditions_pass( $display, $exclude, $users );
+	public function layout_element_ids();
 
 	/**
 	 * Whether GP Premium's Disable Elements module is loaded (V35). Its per-post
@@ -112,32 +94,20 @@ class BWS_GP_WP_Environment implements BWS_GP_Environment {
 		return false !== has_filter( $hook, $callback );
 	}
 
-	public function layout_element_ids( $disable_meta_key ) {
-		return get_posts( array(
-			'post_type'      => 'gp_elements',
-			'post_status'    => 'publish',
-			'posts_per_page' => -1,
-			'fields'         => 'ids',
-			'meta_query'     => array(
-				array(
-					'key'   => '_generate_element_type',
-					'value' => 'layout',
-				),
-				array(
-					'key'     => $disable_meta_key,
-					'value'   => '',
-					'compare' => '!=',
-				),
-			),
-		) );
-	}
+	public function layout_element_ids() {
+		// GP Premium's own record of the Elements that passed their display
+		// conditions (2.5.6, `GeneratePress_Site_Layout::__construct()`). Not a
+		// public API: seam-fidelity.php is the canary for a rename.
+		global $generate_elements;
 
-	public function can_replay_conditions() {
-		return class_exists( 'GeneratePress_Conditions' );
-	}
+		$ids = array();
+		foreach ( (array) $generate_elements as $id => $element ) {
+			if ( 'layout' === $element['type'] ) {
+				$ids[] = $id;
+			}
+		}
 
-	public function conditions_pass( $display, $exclude, $users ) {
-		return (bool) GeneratePress_Conditions::show_data( $display, $exclude, $users );
+		return $ids;
 	}
 
 	public function disable_elements_module_active() {

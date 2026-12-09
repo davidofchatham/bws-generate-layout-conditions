@@ -45,7 +45,7 @@ $bad = function ( $msg ) use ( &$fail ) {
 	WP_CLI::log( '  FAIL  ' . $msg );
 };
 
-/** Assert a callable's parameter names, in order. Arity AND order are load-bearing (V4). */
+/** Assert a callable's parameter names, in order. Arity AND order are load-bearing. */
 $params_of = function ( ReflectionFunctionAbstract $m ) {
 	return array_map(
 		function ( $p ) { return $p->getName(); },
@@ -355,42 +355,11 @@ foreach ( array( 'gp_theme_element' => $element_rules, 'gp_theme_sidebar' => $si
 }
 
 /* ---------------------------------------------------------------------------
- * 5. GP Premium surface: show_data() and generate_get_layout().
- *
- * show_data() is config-replay's entire mechanism (V2/V4). Its ARITY is the
- * invariant that bites: a two-arg replay reports excluded pages as disabled,
- * which is exactly the V4 bug. seam-fidelity.php proves the adapter passes three
- * args and that this discriminates; this proves upstream still ACCEPTS three.
+ * 5. GP Premium surface: generate_get_layout() and the featured-image callbacks.
  * ------------------------------------------------------------------------- */
 
 WP_CLI::log( '' );
 WP_CLI::log( '5. GP Premium surface' );
-
-if ( ! method_exists( 'GeneratePress_Conditions', 'show_data' ) ) {
-	$bad( 'GeneratePress_Conditions::show_data() gone — config-replay (V2) has no mechanism' );
-} else {
-	$m_show = new ReflectionMethod( 'GeneratePress_Conditions', 'show_data' );
-
-	$m_show->isStatic()
-		? $ok( 'show_data() is static' )
-		: $bad( 'show_data() no longer static — the adapter calls it as ::show_data()' );
-
-	$actual_show = $params_of( $m_show );
-
-	// Names are upstream's; only count and order are contractual for us, but
-	// asserting names too makes a semantic reshuffle visible rather than silent.
-	count( $actual_show ) >= 3
-		? $ok( 'show_data() accepts at least 3 params: (' . implode( ', ', $actual_show ) . ')' )
-		: $bad( sprintf(
-			'show_data() now takes %d param(s): (%s). V4 requires display, exclude AND users — a two-arg replay reports excluded pages as disabled.',
-			count( $actual_show ),
-			implode( ', ', $actual_show )
-		) );
-
-	$m_show->getNumberOfRequiredParameters() <= 3
-		? $ok( 'show_data() requires no more than 3 args' )
-		: $bad( 'show_data() now requires ' . $m_show->getNumberOfRequiredParameters() . ' args — the adapter passes 3' );
-}
 
 // V26's enum source. Absent, sidebar_layout() falls back to 'no-sidebar' for
 // every request — the sidebar condition silently reports "no sidebars" sitewide.

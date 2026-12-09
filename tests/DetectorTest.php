@@ -75,7 +75,7 @@ class DetectorTest extends TestCase {
 	}
 
 	public function test_layout_element_layer_alone_disables_header_v1(): void {
-		$this->env->layout_elements['_generate_disable_site_header'] = array( 42 );
+		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate_disable_site_header' => 'true' );
 
 		$this->assertTrue( BWS_GP_Layout_Detector::states()['header'] );
@@ -85,7 +85,7 @@ class DetectorTest extends TestCase {
 		$this->env->singular   = true;
 		$this->env->queried_id = 10;
 		$this->env->meta[10]   = array( '_generate-disable-header' => 'true' );
-		$this->env->layout_elements['_generate_disable_site_header'] = array( 42 );
+		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate_disable_site_header' => 'true' );
 
 		$this->assertTrue( BWS_GP_Layout_Detector::states()['header'] );
@@ -189,7 +189,7 @@ class DetectorTest extends TestCase {
 
 	public function test_layout_element_replay_unaffected_when_module_off_v35(): void {
 		$this->env->de_module_active = false;
-		$this->env->layout_elements['_generate_disable_site_header'] = array( 42 );
+		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate_disable_site_header' => 'true' );
 
 		$this->assertTrue(
@@ -226,7 +226,7 @@ class DetectorTest extends TestCase {
 	public function test_content_title_layout_element_disables_on_singular_v21(): void {
 		$this->env->singular   = true;
 		$this->env->queried_id = 10;
-		$this->env->layout_elements['_generate_disable_content_title'] = array( 42 );
+		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate_disable_content_title' => 'true' );
 
 		$this->assertTrue(
@@ -261,7 +261,7 @@ class DetectorTest extends TestCase {
 
 	public function test_content_title_active_off_singular_despite_layout_element_v31(): void {
 		$this->env->singular = false;
-		$this->env->layout_elements['_generate_disable_content_title'] = array( 42 );
+		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate_disable_content_title' => 'true' );
 
 		$this->assertFalse(
@@ -338,7 +338,7 @@ class DetectorTest extends TestCase {
 	public function test_featured_image_ignores_layout_element_on_singular_v21(): void {
 		$this->env->singular   = true;
 		$this->env->queried_id = 10;
-		$this->env->layout_elements['_generate_disable_featured_image'] = array( 42 );
+		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate_disable_featured_image' => 'true' );
 
 		$this->assertFalse(
@@ -355,7 +355,7 @@ class DetectorTest extends TestCase {
 	 */
 	public function test_featured_image_active_off_singular_despite_layout_element_v21(): void {
 		$this->env->singular = false;
-		$this->env->layout_elements['_generate_disable_featured_image'] = array( 42 );
+		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate_disable_featured_image' => 'true' );
 
 		$this->assertFalse(
@@ -494,7 +494,7 @@ class DetectorTest extends TestCase {
 	public function test_secondary_nav_layout_element_disables_on_singular_v32(): void {
 		$this->env->singular   = true;
 		$this->env->queried_id = 10;
-		$this->env->layout_elements['_generate_disable_secondary_navigation'] = array( 42 );
+		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate_disable_secondary_navigation' => 'true' );
 
 		$this->assertTrue(
@@ -505,7 +505,7 @@ class DetectorTest extends TestCase {
 
 	public function test_secondary_nav_layout_element_disables_off_singular_v32(): void {
 		$this->env->singular = false;
-		$this->env->layout_elements['_generate_disable_secondary_navigation'] = array( 42 );
+		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate_disable_secondary_navigation' => 'true' );
 
 		$this->assertTrue(
@@ -524,41 +524,28 @@ class DetectorTest extends TestCase {
 	 */
 	public function test_secondary_nav_replay_uses_the_element_key_not_the_metabox_key_v32(): void {
 		$this->env->singular = false; // explicit: the metabox layer must not confound this
-		$this->env->layout_elements['_generate-disable-secondary-nav'] = array( 42 );
+		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate-disable-secondary-nav' => 'true' );
 
 		$this->assertFalse( BWS_GP_Layout_Detector::states()['secondary_nav'] );
 	}
 
-	// --- V4/V23: replay passes all three condition metas, normalized --------
+	// --- Layout Elements: GP's passed list, filtered here per disable key -----
 
-	public function test_replay_normalizes_unset_condition_meta_v23(): void {
-		$this->env->layout_elements['_generate_disable_site_header'] = array( 42 );
-		// Only the disable meta is set; all three condition metas are unset ('').
-		$this->env->meta[42] = array( '_generate_disable_site_header' => 'true' );
+	/**
+	 * The list holds every Layout Element GP passed, whatever each one sets, so
+	 * the Detector has to look past the ones that set a different key.
+	 */
+	public function test_layout_element_without_the_key_does_not_hide_a_later_one(): void {
+		$this->env->layout_elements = array( 41, 42 );
+		$this->env->meta[41]        = array( '_generate_disable_footer' => 'true' );
+		$this->env->meta[42]        = array( '_generate_disable_site_header' => 'true' );
 
-		BWS_GP_Layout_Detector::states();
+		$states = BWS_GP_Layout_Detector::states();
 
-		$this->assertCount( 1, $this->env->conditions_args );
-		foreach ( $this->env->conditions_args[0] as $i => $arg ) {
-			$this->assertIsArray( $arg, "conditions_pass arg $i must be normalized to an array (V23)" );
-		}
-	}
-
-	public function test_replay_skips_elements_whose_conditions_fail(): void {
-		$this->env->layout_elements['_generate_disable_site_header'] = array( 42 );
-		$this->env->meta[42] = array( '_generate_disable_site_header' => 'true' );
-		$this->env->conditions_result = false; // element does not apply to this page
-
-		$this->assertFalse( BWS_GP_Layout_Detector::states()['header'] );
-	}
-
-	public function test_replay_unavailable_contributes_nothing(): void {
-		$this->env->replay_available = false;
-		$this->env->layout_elements['_generate_disable_site_header'] = array( 42 );
-		$this->env->meta[42] = array( '_generate_disable_site_header' => 'true' );
-
-		$this->assertFalse( BWS_GP_Layout_Detector::states()['header'] );
+		$this->assertTrue( $states['header'] );
+		$this->assertTrue( $states['footer'] );
+		$this->assertFalse( $states['secondary_nav'] );
 	}
 
 	// --- Sidebar: raw GP enum passthrough (V26 — membership is consumer-side)
