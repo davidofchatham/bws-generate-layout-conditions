@@ -40,6 +40,12 @@ cd "${ENV_ROOT}"
 step(){ echo -e "\n=== ${1} ==="; }
 suite(){ step "${1}"; bash bin/wp.sh "${SITE}" eval-file "${TOOLS}/${1}"; }
 
+# So a saved log records what the pass was measured against.
+step versions
+bash bin/wp.sh "${SITE}" core version
+bash bin/wp.sh "${SITE}" theme list --status=active --fields=name,version
+bash bin/wp.sh "${SITE}" plugin list --status=active --fields=name,version
+
 suite probes/upstream-surface.php
 # Through seed.sh, not eval-file: only it runs the env's manifest and `uses` checks.
 step fixtures/layout-conditions/seed.php

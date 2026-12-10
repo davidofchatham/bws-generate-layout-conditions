@@ -48,6 +48,15 @@ jobs:
             fail=1
           fi
 
+          if ! grep -qP "^= \Q${VERSION}\E =\s*$" readme.txt; then
+            echo "::error::readme.txt has no changelog heading '= $VERSION ='"
+            fail=1
+          fi
+          if grep -qiP '^=\s*Unreleased\s*=' readme.txt; then
+            echo "::error::readme.txt still has an '= Unreleased =' changelog heading"
+            fail=1
+          fi
+
           exit $fail
 
       - name: Build distributable ZIP

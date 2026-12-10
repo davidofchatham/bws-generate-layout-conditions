@@ -34,6 +34,10 @@ Check each against the diff. The owner decides what the rule says.
 
 ## Rules with no other home
 
+### The changelog describes what changed for users since the last release
+
+A change a user would notice, compared with the last release, has an entry under `= Unreleased =` in `readme.txt`. A fix to unreleased work edits that work's entry or adds nothing. Tests, fixtures, tooling, and developer docs add nothing.
+
 ### A rewritten or retired invariant has every citation fixed
 
 When the diff rewrites or retires a `V` invariant, grep its ID across the tree and fix each citation that now says something false. `docs/design-history/` is frozen and stays as written.
