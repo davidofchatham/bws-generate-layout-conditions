@@ -58,7 +58,7 @@ $lc_marker_blocks = '<!-- wp:paragraph --><p>lc-marker-control</p><!-- /wp:parag
 
 return array(
 	'blueprint' => 'layout-conditions',
-	'version'   => 10,
+	'version'   => 11,
 
 	// Composes on nothing; declared so the env's manifest check can see it.
 	'composes_on' => null,
@@ -154,6 +154,24 @@ return array(
 			'post_title' => 'LC: Archive Post',
 			'post_name'  => 'lc-archive-post',
 			'terms'      => array( 'category' => array( 'lc-archive' ) ),
+		),
+
+		// The post baseline (v11, FW-7). The theme path draws two different
+		// wrappers: `generate_featured_page_header` for a page and
+		// `generate_featured_page_header_inside_single` for a post, and the first
+		// post type to reach the second is this one. Nothing is disabled and it
+		// carries the thumbnail and the three marker blocks, so it is a control row
+		// in both render passes: the Blog path in render-surface.sh §9, the theme
+		// path in render-theme-path.sh. On the theme path it proves GP draws
+		// page-header-image-single and the slot is active on a post; the two
+		// callbacks are attached together, so at render level the pair is
+		// observable only together. In no category, so it stays out of the
+		// archive the V31 and V22 assertions read.
+		'lc-post-baseline' => array(
+			'post_title'     => 'LC: Post Baseline (nothing disabled)',
+			'post_name'      => 'lc-post-baseline',
+			'featured_image' => true,
+			'post_content'   => $lc_marker_blocks,
 		),
 	),
 
