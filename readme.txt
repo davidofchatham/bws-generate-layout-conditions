@@ -1,9 +1,9 @@
 === BWS GP Layout Conditions ===
 Contributors: bridgewebsolutions
 Requires at least: 6.5
-Tested up to: 6.8
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,7 +37,7 @@ Additional documentation, including the condition/body-class reference table and
 
 == Changelog ==
 
-= Unreleased =
+= 0.4.0 =
 * Fixed: per-post Disable Elements toggles saved while GP Premium's Disable Elements module was on kept taking effect after the module was switched off. GeneratePress ignores them once the module is off, but this plugin still removed the featured image, secondary navigation, and mobile header, and still reported the header, footer, secondary nav, and featured image as disabled to conditions and body classes. These toggles are now ignored whenever the module is off, as GeneratePress does. The content-title toggle is unaffected, because GeneratePress applies that one itself. Layout Element settings are also unaffected.
 * Changed: Layout Element disables now come from GeneratePress's own list of the Elements that apply to the page, instead of being worked out a second time by this plugin. Detection therefore follows GeneratePress's language handling and Element filters, and saves up to four database queries per page view. Where WordPress renders outside a normal page load (REST, custom AJAX, or cron), conditions now treat Layout Element disables as not set.
 

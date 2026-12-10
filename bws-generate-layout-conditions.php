@@ -3,7 +3,7 @@
  * Plugin Name:       GP Layout Conditions by BWS
  * Plugin URI:        https://github.com/davidofchatham/bws-generate-layout-conditions
  * Description:       Adds Theme condition types to GB Pro so blocks can be hidden if a corresponding theme element is disabled via Layout or post-level settings.
- * Version:           0.3.0
+ * Version:           0.4.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            David Mitchell (Bridge Web Solutions) and Claude AI
