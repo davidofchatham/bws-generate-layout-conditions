@@ -24,7 +24,7 @@ Cutting or prepping a release: follow `docs/agents/release.md`.
 
 ## Spec lifecycle
 
-A spec lives at `.scratch/<feature-slug>/spec.md` while the work is in flight. At merge, its load-bearing parts move out: invariants and decisions to `docs/architecture.md` or the `CONTEXT.md` entry that owns them, the delta to the `readme.txt` changelog, the cause to the commit body. Write the PR body, then lift the spec to `docs/design-history/`, sanitizing first. The rules are under Publication in `docs/agents/issue-tracker.md`.
+A spec lives at `.scratch/<feature-slug>/spec.md` while the work is in flight. At merge, its load-bearing parts move out: invariants and decisions to `docs/architecture.md` or the `CONTEXT.md` entry that owns them, the delta to `CHANGELOG.md` under `## [Unreleased]`, the cause to the commit body. Write the PR body, then lift the spec to `docs/design-history/`, sanitizing first. The rules are under Publication in `docs/agents/issue-tracker.md`.
 
 ## Committed content
 

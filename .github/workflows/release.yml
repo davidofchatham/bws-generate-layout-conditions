@@ -9,6 +9,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)build a release for'
+        required: true
+        type: string
 
 permissions:
   contents: write   # create the Release and upload the asset
@@ -16,48 +22,32 @@ permissions:
 jobs:
   tests:
     uses: ./.github/workflows/tests.yml
+    with:
+      ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+
+  guards:
+    uses: ./.github/workflows/committed-content-guards.yml
+    with:
+      ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    secrets: inherit
 
   release:
-    needs: tests
+    needs: [tests, guards]
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Check the tag and write the release notes
+        run: bash scripts/check-release.sh "$TAG" "$RUNNER_TEMP/release-notes.md"
 
       - name: Derive version
         id: version
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
-      - name: Guard — tag matches plugin metadata
-        env:
-          SLUG: bws-generate-layout-conditions
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          set -euo pipefail
-          fail=0
-
-          header=$(grep -ioP '^\s*\*\s*Version:\s*\K\S+' "${SLUG}.php" | head -n1)
-          if [ "$header" != "$VERSION" ]; then
-            echo "::error::Plugin header Version ($header) != tag ($VERSION)"
-            fail=1
-          fi
-
-          stable=$(grep -ioP '^\s*Stable tag:\s*\K\S+' readme.txt | head -n1)
-          if [ "$stable" != "$VERSION" ]; then
-            echo "::error::readme.txt Stable tag ($stable) != tag ($VERSION)"
-            fail=1
-          fi
-
-          if ! grep -qP "^= \Q${VERSION}\E =\s*$" readme.txt; then
-            echo "::error::readme.txt has no changelog heading '= $VERSION ='"
-            fail=1
-          fi
-          if grep -qiP '^=\s*Unreleased\s*=' readme.txt; then
-            echo "::error::readme.txt still has an '= Unreleased =' changelog heading"
-            fail=1
-          fi
-
-          exit $fail
+        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
       - name: Build distributable ZIP
         id: build
@@ -82,11 +72,30 @@ jobs:
           ( cd dist && zip -rq "../${ZIP}" "${SLUG}" )
           echo "zip=${ZIP}" >> "$GITHUB_OUTPUT"
 
-      - name: Create release and upload asset
+      - name: Assert the ZIP contents
         env:
-          GH_TOKEN: ${{ github.token }}
+          SLUG: bws-generate-layout-conditions
+          ZIP: ${{ steps.build.outputs.zip }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            "${{ steps.build.outputs.zip }}" \
-            --title "${GITHUB_REF_NAME}" \
-            --generate-notes
+          set -euo pipefail
+          list=$(unzip -Z1 "$ZIP")
+
+          for f in "${SLUG}.php" readme.txt LICENSE $(git ls-files includes) \
+                   libs/plugin-update-checker/plugin-update-checker.php \
+                   libs/plugin-update-checker/vendor/Parsedown.php; do
+            grep -qxF "${SLUG}/${f}" <<<"$list" || { echo "::error::ZIP lacks ${f}"; exit 1; }
+          done
+
+          # Nothing outside the allowlist: no CHANGELOG.md, scripts, docs, or tests.
+          if grep -vE "^${SLUG}/((includes|libs)/|(${SLUG}\.php|readme\.txt|LICENSE)?$)" <<<"$list"; then
+            echo "::error::ZIP holds the files listed above, which must not ship"
+            exit 1
+          fi
+
+      - name: Create release and upload asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          files: ${{ steps.build.outputs.zip }}
+          body_path: ${{ runner.temp }}/release-notes.md
+          fail_on_unmatched_files: true

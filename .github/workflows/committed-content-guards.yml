@@ -17,12 +17,20 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Tag to check out; empty means the triggering commit'
+        type: string
+        required: false
 
 jobs:
   guards:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Scan tracked files for PII
         env:

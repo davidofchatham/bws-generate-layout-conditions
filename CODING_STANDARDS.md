@@ -31,12 +31,10 @@ Check each against the diff. The owner decides what the rule says.
 | Tracked prose, commit messages, and PR text name no client and hold no local path or email. | `AGENTS.md` §Committed content; `tools/guards/check-tracked-pii.sh` |
 | `Stable tag` and the plugin header `Version` move together. | `docs/architecture.md` V16 |
 | A merged spec's decisions, changelog delta, and design history are in place. | `AGENTS.md` §Spec lifecycle |
+| `[Unreleased]` in `CHANGELOG.md` is the difference from the last release, not a work log. | `docs/agents/release.md` §Changelog |
+| New code says `@since Unreleased`, and only the release commit writes the number. | `docs/agents/release.md` §`@since` |
 
 ## Rules with no other home
-
-### The changelog describes what changed for users since the last release
-
-A change a user would notice, compared with the last release, has an entry under `= Unreleased =` in `readme.txt`. A fix to unreleased work edits that work's entry or adds nothing. Tests, fixtures, tooling, and developer docs add nothing.
 
 ### A rewritten or retired invariant has every citation fixed
 

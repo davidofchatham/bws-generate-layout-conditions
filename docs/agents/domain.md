@@ -18,7 +18,7 @@ If a listed file does not exist, **proceed silently**. Don't flag its absence or
 | Per-class enforced invariants | PHPDoc on the enforcing class |
 | Bugs | GitHub Issues |
 | Non-bug work, and the ledger of what has landed | `docs/future-work.md` |
-| Version history | the changelog in `readme.txt` |
+| Version history | `CHANGELOG.md` |
 | Finished specs | `docs/design-history/`, created at the first lift |
 | Upstream verification baseline | `tools/probes/README.md` |
 | What tracked files must not hold | `tools/guards/check-tracked-pii.sh` |

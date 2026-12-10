@@ -15,7 +15,7 @@ There is no `docs/adr/` to read. Every decision lives with the thing it justifie
 | A decision accepted on work not yet built | its `docs/future-work.md` row, with its **Rejected** list; at ship it moves to an invariant or glossary entry |
 | An accepted debt | its existing `docs/future-work.md` item |
 | A process decision | `AGENTS.md` and `docs/agents/`; `git log` on them is the record |
-| A removal or a behavior change | the changelog in `readme.txt` |
+| A removal or a behavior change | `CHANGELOG.md` |
 
 The one thing the ADR format buys is the rejected alternative: what stops an agent re-proposing it next week. That payload belongs where a reader looking up the rule meets it. Cite the invariant, not an ADR number.
 

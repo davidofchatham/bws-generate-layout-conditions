@@ -8,12 +8,19 @@ on:
     branches: [main]
   pull_request:
   workflow_call:
+    inputs:
+      ref:
+        description: 'Tag to check out; empty means the triggering commit'
+        type: string
+        required: false
 
 jobs:
   phpunit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       # PHPUnit 11 needs PHP 8.2+. The plugin's own floor (7.4) is not tested here.
       - uses: shivammathur/setup-php@v2
