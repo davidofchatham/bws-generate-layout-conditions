@@ -24,7 +24,7 @@ Check each against the diff. The owner decides what the rule says.
 | The unit suite passes (`vendor/bin/phpunit`). A failing gate is a blocker. | `.github/workflows/tests.yml` |
 | The diff upholds every invariant it touches, and a changed decision is recorded on the invariant that owns it. | `docs/architecture.md` |
 | The Detector reads WordPress and GP only through the environment seam. | `docs/architecture.md` V28 |
-| Condition slugs and `gp-no-*` class names are unchanged: sites store them. | `docs/architecture.md` V8 and V27 |
+| Condition slugs and `gp-no-*` class names are unchanged unless V27 records the change and its migration: sites store them. | `docs/architecture.md` V8 and V27 |
 | Domain terms match the glossary. | `CONTEXT.md` |
 | Every cited id carries its marker: `FW-n`, `#n`, or `<feature-slug>/NN`. A bare integer is a defect. | `docs/agents/issue-tracker.md` |
 | A committed file never cites a private path. | `docs/agents/issue-tracker.md`; `tools/guards/check-private-citations.sh` |

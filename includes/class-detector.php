@@ -57,9 +57,8 @@ class BWS_GP_Layout_Detector {
 	 * - condition `evaluate()`/`get_rules()` → 'rule' + 'label'
 	 * - body-class emitter             → 'class'
 	 *
-	 * 'rule' slugs are persisted in saved condition data (V27, renamed once with a
-	 * migration) and 'class' names are public CSS surface (V8) — both are stable
-	 * across releases.
+	 * 'rule' slugs are persisted in saved condition data (V27) and 'class' names
+	 * are public CSS surface (V8) — neither changes without a recorded migration.
 	 * Positive labels vs negative classes diverge on purpose (V9): both vocabularies
 	 * are stored here side by side, never derived from one another.
 	 *

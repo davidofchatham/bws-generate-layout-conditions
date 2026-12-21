@@ -39,8 +39,7 @@ class ConditionTest extends TestCase {
 	}
 
 	// --- Persisted names: byte-exact regression guard (V27, V8) ------
-	// The seven toggle slugs changed once, from "_active" to "_enabled", with a
-	// migration (see UpgradeEnabledSlugsTest); they are stable from here on.
+	// A slug change needs a migration of saved conditions (V27, UpgradeEnabledSlugsTest).
 
 	public function test_element_rule_slugs_and_labels_v27(): void {
 		$this->assertSame(
