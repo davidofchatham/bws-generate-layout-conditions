@@ -17,7 +17,9 @@ The plugin adds two new GenerateBlocks Pro condition types you can add to a bloc
 
 Nothing is hidden automatically; you must configure the conditions yourself, with the granularity you want (e.g. separate conditions for the outer container of your Site Header, for the top bar section, and for the menu section).
 
-Note: In the conditions, "Active" means *not disabled by config*, not that the element source is populated (e.g. **Featured Image Active (post setting)** is true on a thumbnail-less post — in case you want to use a fallback image).
+Note: The seven rules that mirror a GeneratePress "Disable X" toggle read **Enabled** ("Header Enabled", "Featured Image Enabled (post setting)"). "Enabled" means *not disabled by config*, not that the element source is populated (e.g. **Featured Image Enabled (post setting)** is true on a thumbnail-less post, in case you want to use a fallback image). The rules that report live state, meaning what GeneratePress wired up for this page (the featured-image slot and the three sidebar rules), read **Active**.
+
+To express "the featured image will actually show", combine GB Pro's own Post Meta condition, rule **Has Featured Image**, with **Featured Image Enabled (post setting)** using AND, and save the result under a name such as "Featured image shows". The plugin has no single rule for it: whether a thumbnail exists is GB Pro's question, and whether you switched the image off for the post is this plugin's.
 
 ### Workaround 2: `body` classes
 
@@ -70,16 +72,16 @@ Sidebar `body` classes are emitted by GeneratePress natively; this plugin adds n
 
 | Condition rule | Customizer | Layout Element | Page Hero | Post Meta | `body` class | GP native class |
 |---|:-:|:-:|:-:|:-:|---|---|
-| Header Active | — | ● | — | ● | `gp-no-header` (when false) | — |
-| Footer Active | X | ● | — | ● | `gp-no-footer` (when false) | — |
-| Primary Nav Active | ○[^1] | ● | — | ● | `gp-no-primary-nav` (when false) | — |
-| Secondary Nav Active | ○[^1] | ● | — | ● | `gp-no-secondary-nav` (when false) | — |
-| Top Bar Active | — | ● | — | ● | `gp-no-top-bar` (when false) | — |
-| Featured Image Active (post setting)[^2] | ○[^1] | X[^3] | X[^3] | ●[^4] | `gp-no-featured-image` (when false) | `featured-image-active` (different — render-based) |
+| Header Enabled | — | ● | — | ● | `gp-no-header` (when false) | — |
+| Footer Enabled | X | ● | — | ● | `gp-no-footer` (when false) | — |
+| Primary Nav Enabled | ○[^1] | ● | — | ● | `gp-no-primary-nav` (when false) | — |
+| Secondary Nav Enabled | ○[^1] | ● | — | ● | `gp-no-secondary-nav` (when false) | — |
+| Top Bar Enabled | — | ● | — | ● | `gp-no-top-bar` (when false) | — |
+| Featured Image Enabled (post setting)[^2] | ○[^1] | X[^3] | X[^3] | ●[^4] | `gp-no-featured-image` (when false) | `featured-image-active` (different — render-based) |
 | Featured Image Slot Active (theme)[^5][^6] | ●[^7] | ● | ● | ●[^4] | — (deliberately no class) | `featured-image-active` (different — requires a thumbnail) |
-| Content Title Active[^8] | — | ● | X[^9][^10] | ● | `gp-no-content-title` (when false) | — |
+| Content Title Enabled[^8] | — | ● | X[^9][^10] | ● | `gp-no-content-title` (when false) | — |
 
-[^1]: Turning an element off globally in the Customizer is not detected. Setting Primary or Secondary Navigation to *No Navigation*, or featured images to off, removes the element from every page while the matching rule still reports it active — the per-page layers this plugin reads (Layout Elements, post settings) are unaffected. Featured Image Slot Active (theme) does see the image case, but only on sites running GP Premium's Blog module — see [^7]. There is no equivalent visibility for either nav rule.
+[^1]: Turning an element off globally in the Customizer is not detected. Setting Primary or Secondary Navigation to *No Navigation*, or featured images to off, removes the element from every page while the matching rule still reports it enabled — the per-page layers this plugin reads (Layout Elements, post settings) are unaffected. Featured Image Slot Active (theme) does see the image case, but only on sites running GP Premium's Blog module — see [^7]. There is no equivalent visibility for either nav rule.
 
 [^2]: Means "you have not switched the image off for this post," never "GeneratePress is drawing an image here." Moving the image into a Content Template or Page Hero counts as moving it, not disabling it, so the condition stays true and blocks inside that template render — that's the point. It's also true on a post with no thumbnail at all, which is what makes a fallback image work. Ask the "is anything actually there" question with Featured Image Slot Active (theme) instead.
 

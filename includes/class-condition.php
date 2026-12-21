@@ -12,7 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Both modeled on class-condition-device.php (V10): no value field, operators
  * is/is_not. evaluate() discards $context['post_id'] — page-level state (V6).
- * "Active" = not-disabled-by-config, NOT actual-render. Never consult
+ * "Enabled" = not-disabled-by-config, NOT actual-render; "Active" = live state
+ * (the slot and sidebar rules). Never consult
  * has_post_thumbnail() or GP's featured-image-active class (V7) — including in
  * `featured_image_slot_active`, which reports whether GP's render callbacks are
  * attached and says nothing about whether a thumbnail exists (issue #4).
@@ -83,7 +84,7 @@ abstract class BWS_GP_No_Value_Condition extends GenerateBlocks_Pro_Condition_Ab
  * featured-image slot (V11, V27, issue #4). 8 rules.
  *
  * Each signal rule is true when the component is NOT disabled by config
- * ("Active", V7). Their rules, labels and state keys all come from the Detector's
+ * ("Enabled", V7). Their rules, labels and state keys all come from the Detector's
  * signal registry (T7) — this class holds no signal enumeration of its own. The
  * slot rule is not a signal: it is reported positive, carries no body class, and
  * is declared in rule_table() below.
@@ -100,13 +101,13 @@ class BWS_GP_Theme_Element_Condition extends BWS_GP_No_Value_Condition {
 	 * 'invert' is the load-bearing column, and the reason this is a table rather
 	 * than a loop over the signal registry. The Detector's state map is
 	 * DISABLE-polarity for the seven signals, so those rows invert to read as
-	 * "Active"; a row whose state is already stored the way its rule reads it must
+	 * "Enabled"; a row whose state is already stored the way its rule reads it must
 	 * not be. The sidebar condition already carries rules that are not signals;
 	 * this is the element condition's equivalent seam.
 	 *
 	 * 'state' indexes `BWS_GP_Layout_Detector::states()`. For signal rows that is
 	 * the registry key (`featured_image`), which is deliberately NOT the rule slug
-	 * (`featured_image_active`) — V9 vocabulary divergence.
+	 * (`featured_image_enabled`) — V9 vocabulary divergence.
 	 *
 	 * @return array rule slug => { state: states() key, label: translated label,
 	 *                              invert: bool — true when the state is disable-polarity }
@@ -127,7 +128,7 @@ class BWS_GP_Theme_Element_Condition extends BWS_GP_No_Value_Condition {
 		 * a signal, and the only rule read straight from the state map.
 		 *
 		 * It answers "is GeneratePress itself drawing a featured image here?",
-		 * beside `featured_image_active`, which answers "has the editor switched
+		 * beside `featured_image_enabled`, which answers "has the editor switched
 		 * the image off for this post?". Two questions about different subjects, so
 		 * the label qualifies both by layer (V11) rather than either being renamed.
 		 *
@@ -143,7 +144,7 @@ class BWS_GP_Theme_Element_Condition extends BWS_GP_No_Value_Condition {
 		 * shipped. The class layer stays at the seven signal names, which is why
 		 * this row lives here rather than in the signal registry.
 		 *
-		 * Nested inside `featured_image_active` by mechanism: the plugin removes
+		 * Nested inside `featured_image_enabled` by mechanism: the plugin removes
 		 * GP's five image callbacks when the per-post toggle is set, so this rule is
 		 * false whenever that one is. "Post setting disabled, slot active" is
 		 * unreachable; see is_featured_image_slot_active().
@@ -160,7 +161,7 @@ class BWS_GP_Theme_Element_Condition extends BWS_GP_No_Value_Condition {
 	/**
 	 * Evaluate the condition.
 	 *
-	 * @param string $rule     Rule key (e.g. 'header_active').
+	 * @param string $rule     Rule key (e.g. 'header_enabled').
 	 * @param string $operator 'is' or 'is_not'.
 	 * @param mixed  $value    Ignored — no value field (V10).
 	 * @param array  $context  Ignored — page-level state, not loop-item (V6).
@@ -175,7 +176,7 @@ class BWS_GP_Theme_Element_Condition extends BWS_GP_No_Value_Condition {
 			$states = BWS_GP_Layout_Detector::states();
 			$state  = $states[ $entry['state'] ];
 
-			// Disable-polarity states invert to "Active" (V7) — never render state.
+			// Disable-polarity states invert to "Enabled" (V7) — never render state.
 			$match = $entry['invert'] ? ! $state : (bool) $state;
 		}
 
@@ -183,7 +184,7 @@ class BWS_GP_Theme_Element_Condition extends BWS_GP_No_Value_Condition {
 	}
 
 	/**
-	 * Rule keys → display labels (V11: every label built on an "Active" stem).
+	 * Rule keys → display labels (V11: every label built on an "Enabled" or "Active" stem).
 	 *
 	 * @return array
 	 */

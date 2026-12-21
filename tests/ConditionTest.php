@@ -16,7 +16,7 @@ class ConditionTest extends TestCase {
 		$this->env             = new BWS_GP_Fake_Environment();
 		$this->env->singular   = true;
 		$this->env->queried_id = 10;
-		// A request where every rule reads Active: GP's render callbacks attached,
+		// A request where every rule reads Enabled or Active: GP's render callbacks attached,
 		// no meta, no elements.
 		$this->env->hooks = array(
 			'generate_before_header|generate_top_bar',
@@ -25,7 +25,7 @@ class ConditionTest extends TestCase {
 			// and NOT `generate_after_entry_header|generate_blog_single_featured_image`
 			// — that pair is the one the featured_image *signal* probed before
 			// V21, so a Detector reverted to reading it for that signal still
-			// fails test_active_rules_true_when_nothing_disabled_v7 here. It is also
+			// fails test_rules_true_when_nothing_disabled_v7 here. It is also
 			// the position the render harness pins (render-surface.sh §0).
 			'generate_before_content|generate_blog_single_featured_image',
 		);
@@ -39,20 +39,21 @@ class ConditionTest extends TestCase {
 	}
 
 	// --- Persisted names: byte-exact regression guard (V27, V8) ------
+	// The seven toggle slugs changed once, from "_active" to "_enabled", with a
+	// migration (see UpgradeEnabledSlugsTest); they are stable from here on.
 
-	public function test_element_rule_slugs_and_labels_are_frozen_v27(): void {
+	public function test_element_rule_slugs_and_labels_v27(): void {
 		$this->assertSame(
 			array(
-				'header_active'              => 'Header Active',
-				'footer_active'              => 'Footer Active',
-				'primary_nav_active'         => 'Primary Nav Active',
-				'secondary_nav_active'       => 'Secondary Nav Active',
-				'top_bar_active'             => 'Top Bar Active',
-				// Qualified label (V21). The SLUG is frozen (V27); the label is
-				// not persisted, and the qualifier earns its place beside the sibling
-				// slot rule this signal now sits next to.
-				'featured_image_active'      => 'Featured Image Active (post setting)',
-				'content_title_active'       => 'Content Title Active',
+				'header_enabled'             => 'Header Enabled',
+				'footer_enabled'             => 'Footer Enabled',
+				'primary_nav_enabled'        => 'Primary Nav Enabled',
+				'secondary_nav_enabled'      => 'Secondary Nav Enabled',
+				'top_bar_enabled'            => 'Top Bar Enabled',
+				// Qualified label (V21): the label is not persisted, and the qualifier
+				// earns its place beside the sibling slot rule this signal sits next to.
+				'featured_image_enabled'     => 'Featured Image Enabled (post setting)',
+				'content_title_enabled'      => 'Content Title Enabled',
 				// The one rule that is not a signal (issue #4). Slug carries no
 				// prefix — the condition type already names the theme (V27).
 				'featured_image_slot_active' => 'Featured Image Slot Active (theme)',
@@ -75,7 +76,7 @@ class ConditionTest extends TestCase {
 		$this->assertCount( 11, array_merge( $element, $sidebar ), 'total rule count (V11)' );
 	}
 
-	public function test_sidebar_rule_slugs_and_labels_are_frozen_v27(): void {
+	public function test_sidebar_rule_slugs_and_labels_v27(): void {
 		$this->assertSame(
 			array(
 				'left_sidebar_active'  => 'Left Sidebar Active',
@@ -86,7 +87,7 @@ class ConditionTest extends TestCase {
 		);
 	}
 
-	public function test_registration_uses_frozen_slugs_and_operators_v27(): void {
+	public function test_registration_uses_stable_slugs_and_operators_v27(): void {
 		GenerateBlocks_Pro_Conditions_Registry::$registered = array();
 		bws_glc_register_conditions();
 		$registered = GenerateBlocks_Pro_Conditions_Registry::$registered;
@@ -111,13 +112,13 @@ class ConditionTest extends TestCase {
 		}
 	}
 
-	// --- V7: "Active" = not-disabled-by-config, positive polarity ----------
+	// --- V7: "Enabled" = not-disabled-by-config, positive polarity ----------
 
-	public function test_active_rules_true_when_nothing_disabled_v7(): void {
+	public function test_rules_true_when_nothing_disabled_v7(): void {
 		$element = new BWS_GP_Theme_Element_Condition();
 
 		foreach ( array_keys( $element->get_rules() ) as $rule ) {
-			$this->assertTrue( $element->evaluate( $rule, 'is', null ), "$rule must be Active on a bare request" );
+			$this->assertTrue( $element->evaluate( $rule, 'is', null ), "$rule must be true on a bare request" );
 		}
 	}
 
@@ -128,8 +129,8 @@ class ConditionTest extends TestCase {
 
 		$element = new BWS_GP_Theme_Element_Condition();
 
-		$this->assertFalse( $element->evaluate( 'header_active', 'is', null ) );
-		$this->assertTrue( $element->evaluate( 'footer_active', 'is', null ) );
+		$this->assertFalse( $element->evaluate( 'header_enabled', 'is', null ) );
+		$this->assertTrue( $element->evaluate( 'footer_enabled', 'is', null ) );
 	}
 
 	// --- Issue #4: the slot rule's polarity, which lives only here -----------
@@ -211,7 +212,7 @@ class ConditionTest extends TestCase {
 		$element = new BWS_GP_Theme_Element_Condition();
 
 		$this->assertTrue(
-			$element->evaluate( 'header_active', 'is', null, array( 'post_id' => 99 ) ),
+			$element->evaluate( 'header_enabled', 'is', null, array( 'post_id' => 99 ) ),
 			'condition must answer about the page, not the loop item (V6)'
 		);
 	}
