@@ -78,7 +78,8 @@ function bws_glc_migrate_enabled_slugs( $conditions ) {
  *
  * Waits (flag unset) while GB Pro's condition post type is absent, so a site that
  * adds GB Pro later is still migrated. Writes only the posts it changed, through
- * the registered meta path so GB Pro's own sanitizer runs.
+ * the registered meta path so GB Pro's own sanitizer runs. A failed write leaves the
+ * flag unset, so the next request retries.
  *
  * @since Unreleased
  * @return void
@@ -91,6 +92,7 @@ function bws_glc_upgrade_enabled_slugs() {
 	}
 
 	$rewritten = 0;
+	$failed    = 0;
 	$ids       = get_posts(
 		array(
 			'post_type'              => 'gblocks_condition',
@@ -107,14 +109,20 @@ function bws_glc_upgrade_enabled_slugs() {
 		$new = bws_glc_migrate_enabled_slugs( $old );
 
 		if ( $new !== $old ) {
-			update_post_meta( $id, '_gb_conditions', wp_slash( $new ) );
-			++$rewritten;
+			// False means the write failed: leave the flag unset so the next request retries.
+			if ( update_post_meta( $id, '_gb_conditions', wp_slash( $new ) ) ) {
+				++$rewritten;
+			} else {
+				++$failed;
+			}
 		}
 	}
 
-	update_option( $flag, 1 );
+	if ( ! $failed ) {
+		update_option( $flag, 1 );
+	}
 
 	if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-		error_log( sprintf( 'GP Layout Conditions: rewrote %d saved condition(s) to the Enabled rule slugs.', $rewritten ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		error_log( sprintf( 'GP Layout Conditions: rewrote %d saved condition(s) to the Enabled rule slugs; %d write(s) failed.', $rewritten, $failed ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 	}
 }

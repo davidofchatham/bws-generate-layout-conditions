@@ -520,6 +520,11 @@ if ( ! class_exists( 'GenerateBlocks_Pro_Conditions' ) ) {
 if ( ! function_exists( 'bws_glc_upgrade_enabled_slugs' ) || ! post_type_exists( 'gblocks_condition' ) ) {
 	$bad( 'upgrade routine or the gblocks_condition post type is ABSENT — cannot verify the Enabled slug migration' );
 } else {
+	// Calling the routine directly below runs long after init, so also pin the hook that runs it for real.
+	99 === has_action( 'init', 'bws_glc_upgrade_enabled_slugs' )
+		? $ok( 'upgrade: the routine is hooked on init at priority 99' )
+		: $bad( 'upgrade: the routine is NOT hooked on init at priority 99, so it would never run on a real upgrade' );
+
 	$flag_name  = 'bws_glc_enabled_slugs_migrated';
 	$flag_prior = get_option( $flag_name, null );
 	$old_rules  = array_keys( bws_glc_enabled_slug_map() );
