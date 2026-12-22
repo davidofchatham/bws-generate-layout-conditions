@@ -26,7 +26,7 @@ The one thing the ADR format buys is the rejected alternative: what stops an age
 | 0001 Hybrid disable-state detection | V1, V2 | closed set: internal code; a later signal moved off its snapshot, so the signal map is the live contract |
 | 0002 Post-meta reads use the queried object | V3 | closed set: one line of code; never reopened |
 | 0003 Dependency gating | V13 | closed set: a header line; no evidence it was reopened |
-| 0004 Body-class and condition naming | V7, V8, V9, V27, the Naming rationale entry in `CONTEXT.md` | vocabulary: a naming decision; V27 already owns the frozen slug |
+| 0004 Body-class and condition naming | V7, V8, V9, V27, the Naming rationale entry in `CONTEXT.md` | vocabulary: a naming decision; V27 already owns the persisted slugs |
 | 0005 Content title reports the page-title role | V21 (decision and **Rejected** list), V29, V30, V31 | closed set: one rule's meaning |
 | 0006 Featured image reports post-level intent | V21 (decision and **Rejected** list), V22, V33 | closed set: one rule's meaning |
 

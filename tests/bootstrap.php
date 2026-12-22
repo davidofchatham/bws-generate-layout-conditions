@@ -41,5 +41,6 @@ require $plugin_dir . '/includes/class-environment.php';
 require $plugin_dir . '/includes/class-detector.php';
 require $plugin_dir . '/includes/class-condition.php';
 require $plugin_dir . '/includes/class-body-classes.php';
+require $plugin_dir . '/includes/upgrade-enabled-slugs.php';
 
 require __DIR__ . '/class-fake-environment.php';

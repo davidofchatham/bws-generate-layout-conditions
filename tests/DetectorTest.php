@@ -28,7 +28,7 @@ class DetectorTest extends TestCase {
 	 * Only the top-bar hook is here, because it is the only hook-state signal left
 	 * that reads a RENDER callback's presence. The featured-image hook was in this
 	 * list until V21 and removing it is load-bearing rather than tidying: with
-	 * it present, a Detector reverted to hook-state still reports the image active
+	 * it present, a Detector reverted to hook-state still reports the image enabled
 	 * on a bare request and test_nothing_disabled_on_bare_singular_request stays
 	 * green. Without it, the revert fails there too.
 	 */
@@ -250,7 +250,7 @@ class DetectorTest extends TestCase {
 		$this->env->singular   = true;
 		$this->env->queried_id = 10;
 		// A Page Hero relocated the title and added GP's disable filter. Nothing
-		// is configured as disabled, so Meaning A must report the title active.
+		// is configured as disabled, so Meaning A must report the title enabled.
 		$this->env->hooks = array( 'generate_show_title|__return_false' );
 
 		$this->assertFalse(
@@ -259,7 +259,7 @@ class DetectorTest extends TestCase {
 		);
 	}
 
-	public function test_content_title_active_off_singular_despite_layout_element_v31(): void {
+	public function test_content_title_enabled_off_singular_despite_layout_element_v31(): void {
 		$this->env->singular = false;
 		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate_disable_content_title' => 'true' );
@@ -275,12 +275,12 @@ class DetectorTest extends TestCase {
 	 * without the V31 gate. Its job is to rule out an always-disabled reading,
 	 * which would make the "despite Layout Element" case pass for the wrong reason.
 	 */
-	public function test_content_title_active_off_singular_with_nothing_set_v31(): void {
+	public function test_content_title_enabled_off_singular_with_nothing_set_v31(): void {
 		$this->env->singular = false;
 
 		$this->assertFalse(
 			BWS_GP_Layout_Detector::states()['content_title'],
-			'bare off-singular request must report the page title active'
+			'bare off-singular request must report the page title enabled'
 		);
 	}
 
@@ -310,13 +310,13 @@ class DetectorTest extends TestCase {
 	 * wrong reason — and it is also where a revert to hook-state lands, since
 	 * all_active_env() no longer attaches the featured-image render hook.
 	 */
-	public function test_featured_image_active_on_bare_singular_v21(): void {
+	public function test_featured_image_enabled_on_bare_singular_v21(): void {
 		$this->env->singular   = true;
 		$this->env->queried_id = 10;
 
 		$this->assertFalse(
 			BWS_GP_Layout_Detector::states()['featured_image'],
-			'nothing configured means the image is active, whatever the hook stack looks like (V21)'
+			'nothing configured means the image is enabled, whatever the hook stack looks like (V21)'
 		);
 	}
 
@@ -325,7 +325,7 @@ class DetectorTest extends TestCase {
 		$this->env->queried_id = 10;
 		// A Page Hero relocated the image, so GP's render callback is gone from
 		// every position it could occupy. Nothing is configured as disabled, so
-		// the rule must report the image active. This assertion read TRUE before
+		// the rule must report the image enabled. This assertion read TRUE before
 		// V21 — it is the relocation ambiguity, inverted.
 		$this->env->hooks = array();
 
@@ -353,7 +353,7 @@ class DetectorTest extends TestCase {
 	 * removal there unguarded. V21 removes that branch — the key is the same
 	 * contaminated one, evaluated where it is least observable.
 	 */
-	public function test_featured_image_active_off_singular_despite_layout_element_v21(): void {
+	public function test_featured_image_enabled_off_singular_despite_layout_element_v21(): void {
 		$this->env->singular = false;
 		$this->env->layout_elements = array( 42 );
 		$this->env->meta[42] = array( '_generate_disable_featured_image' => 'true' );
@@ -369,7 +369,7 @@ class DetectorTest extends TestCase {
 	 * short-circuit is not an archive special case. Pairs with the V3 case
 	 * above, which covers the same shape for header and secondary nav.
 	 */
-	public function test_featured_image_active_off_singular_with_metabox_meta_v21(): void {
+	public function test_featured_image_enabled_off_singular_with_metabox_meta_v21(): void {
 		$this->env->singular   = false;
 		$this->env->queried_id = 10;
 		$this->env->meta[10]   = array( '_generate-disable-post-image' => 'true' );

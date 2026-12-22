@@ -50,6 +50,7 @@ function bws_glc_bootstrap() {
 	require_once BWS_GLC_DIR . 'includes/class-environment.php';
 	require_once BWS_GLC_DIR . 'includes/class-detector.php';
 	require_once BWS_GLC_DIR . 'includes/class-body-classes.php';
+	require_once BWS_GLC_DIR . 'includes/upgrade-enabled-slugs.php';
 }
 
 function bws_glc_load_condition() {

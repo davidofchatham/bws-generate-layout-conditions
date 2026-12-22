@@ -298,7 +298,7 @@ foreach ( $expected_slugs as $slug => $class ) {
  * `featured_image_slot_active` (issue #4) is named literally because it is the
  * plugin's only rule that is not derived from the Detector's signal registry, so
  * it is the one a registry-driven check cannot cover. Its label is asserted too:
- * it exists to be told apart from `featured_image_active` in the dropdown, which
+ * it exists to be told apart from `featured_image_enabled` in the dropdown, which
  * is a UI promise, not an internal one.
  * ------------------------------------------------------------------------- */
 
@@ -326,7 +326,7 @@ if ( isset( $element_rules['featured_image_slot_active'] ) ) {
 	'Featured Image Slot Active (theme)' === $element_rules['featured_image_slot_active']
 		? $ok( 'featured_image_slot_active label reads "Featured Image Slot Active (theme)"' )
 		: $bad( sprintf(
-			'featured_image_slot_active label is "%s" — it must name its layer to be tellable from Featured Image Active (post setting) in the dropdown',
+			'featured_image_slot_active label is "%s" — it must name its layer to be tellable from Featured Image Enabled (post setting) in the dropdown',
 			$element_rules['featured_image_slot_active']
 		) );
 }

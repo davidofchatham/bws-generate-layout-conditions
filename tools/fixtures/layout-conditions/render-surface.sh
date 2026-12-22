@@ -581,7 +581,7 @@ case "${SECNAV}" in
 esac
 
 # ---------------------------------------------------------------------------
-# 8. V21 — Featured Image Active reports the POST SETTING, nothing else.
+# 8. V21 — Featured Image Enabled reports the POST SETTING, nothing else.
 #
 # A fourth era, and the second inversion pass. Sections 6 and 7 assert the
 # Detector's output for the title and secondary-nav signals; this one does the
@@ -671,7 +671,7 @@ esac
 # Every fixture in the table below carries the same three blocks, verbatim:
 #
 #   lc-marker-control        no condition        — proves the content rendered
-#   lc-marker-image-active   featured_image_active         is
+#   lc-marker-image-active   featured_image_enabled         is
 #   lc-marker-slot-active    featured_image_slot_active    is
 #
 # so a difference between two rows is attributable to the RULE and to nothing
@@ -785,8 +785,8 @@ esac
 
 # --- Row 1: baseline. Both rules active. The control for all eight absences. ---
 case "${BASELINE}" in
-    *'lc-marker-image-active'*) ok 'baseline: block conditioned on featured_image_active RENDERS (nothing is switched off)' ;;
-    *) bad 'baseline: the featured_image_active block is MISSING on a page with nothing configured. Every absence assertion below is read against this — if the marker cannot render here, they prove nothing.' ;;
+    *'lc-marker-image-active'*) ok 'baseline: block conditioned on featured_image_enabled RENDERS (nothing is switched off)' ;;
+    *) bad 'baseline: the featured_image_enabled block is MISSING on a page with nothing configured. Every absence assertion below is read against this — if the marker cannot render here, they prove nothing.' ;;
 esac
 
 case "${BASELINE}" in
@@ -798,8 +798,8 @@ esac
 # page. Same two presences, and the image inside #content, which is where the Blog
 # path draws it. render-theme-path.sh reads the same fixture with the module off.
 case "${POST}" in
-    *'lc-marker-image-active'*) ok 'post baseline: block conditioned on featured_image_active RENDERS' ;;
-    *) bad 'post baseline: the featured_image_active block is MISSING on a post with nothing configured.' ;;
+    *'lc-marker-image-active'*) ok 'post baseline: block conditioned on featured_image_enabled RENDERS' ;;
+    *) bad 'post baseline: the featured_image_enabled block is MISSING on a post with nothing configured.' ;;
 esac
 
 case "${POST}" in
@@ -821,8 +821,8 @@ esac
 # block, on a page differing from the baseline only by the Disable Elements
 # checkbox, stops rendering.
 case "${FEATURED}" in
-    *'lc-marker-image-active'*) bad 'metabox page: the featured_image_active block STILL RENDERS with the per-post toggle ON. This is the plugin failing at its stated job — the toggle is set, the rule reports the image active, and a block conditioned on it is not hidden. Check is_featured_image_disabled() and that _generate-disable-post-image is set on this fixture.' ;;
-    *) ok 'metabox page: the featured_image_active block is HIDDEN by the per-post toggle (the authoring workflow, end to end)' ;;
+    *'lc-marker-image-active'*) bad 'metabox page: the featured_image_enabled block STILL RENDERS with the per-post toggle ON. This is the plugin failing at its stated job — the toggle is set, the rule reports the image active, and a block conditioned on it is not hidden. Check is_featured_image_disabled() and that _generate-disable-post-image is set on this fixture.' ;;
+    *) ok 'metabox page: the featured_image_enabled block is HIDDEN by the per-post toggle (the authoring workflow, end to end)' ;;
 esac
 
 # The unreachable combination, asserted rather than omitted (V34).
@@ -833,8 +833,8 @@ esac
 
 # --- Row 3: Page Hero relocation. The two rules come apart. -----------------
 case "${HERO}" in
-    *'lc-marker-image-active'*) ok 'hero page: featured_image_active block RENDERS — a relocation is not a disable (V21)' ;;
-    *) bad 'hero page: the featured_image_active block is hidden under a Page Hero. The rule is reading the relocation as a disable, which is the pre-closure hook-state behaviour one layer out — a block that should render is being conditioned away.' ;;
+    *'lc-marker-image-active'*) ok 'hero page: featured_image_enabled block RENDERS — a relocation is not a disable (V21)' ;;
+    *) bad 'hero page: the featured_image_enabled block is hidden under a Page Hero. The rule is reading the relocation as a disable, which is the pre-closure hook-state behaviour one layer out — a block that should render is being conditioned away.' ;;
 esac
 
 case "${HERO}" in
@@ -851,8 +851,8 @@ esac
 
 # --- Row 4: the kill switch. The case nothing covered. ----------------------
 case "${KILL}" in
-    *'lc-marker-image-active'*) ok 'kill-switch page: featured_image_active block RENDERS — the Layout Element key is not read as a post-level disable (V21)' ;;
-    *) bad 'kill-switch page: the featured_image_active block is hidden. The rule is reading _generate_disable_featured_image from a Layout Element, which V21 removed: that key is a relocation mechanism, so reading it conditions blocks away on pages whose author never switched anything off.' ;;
+    *'lc-marker-image-active'*) ok 'kill-switch page: featured_image_enabled block RENDERS — the Layout Element key is not read as a post-level disable (V21)' ;;
+    *) bad 'kill-switch page: the featured_image_enabled block is hidden. The rule is reading _generate_disable_featured_image from a Layout Element, which V21 removed: that key is a relocation mechanism, so reading it conditions blocks away on pages whose author never switched anything off.' ;;
 esac
 
 case "${KILL}" in
@@ -878,8 +878,8 @@ esac
 
 # --- Row 5: the archive. Off singular the slot is a constant false. ---------
 case "${ARCHIVE}" in
-    *'lc-marker-image-active'*) ok 'archive: featured_image_active block RENDERS — the post-setting rule is a constant true off singular (V21)' ;;
-    *) bad 'archive: the featured_image_active block is hidden on /category/lc-archive/. The per-post metabox layer cannot apply off singular (V3), so the rule must report active there; this is the reversed V22/T8 replay branch coming back.' ;;
+    *'lc-marker-image-active'*) ok 'archive: featured_image_enabled block RENDERS — the post-setting rule is a constant true off singular (V21)' ;;
+    *) bad 'archive: the featured_image_enabled block is hidden on /category/lc-archive/. The per-post metabox layer cannot apply off singular (V3), so the rule must report active there; this is the reversed V22/T8 replay branch coming back.' ;;
 esac
 
 case "${ARCHIVE}" in
@@ -898,8 +898,8 @@ case "${CT}" in
 esac
 
 case "${CT}" in
-    *'lc-marker-image-active'*) ok 'content-template page: featured_image_active block RENDERS — nothing sets the per-post toggle' ;;
-    *) bad 'content-template page: the featured_image_active block is hidden, but nothing on this page sets the per-post toggle. A Content Template has no featured-image setting of its own, so this rule has no source to read here.' ;;
+    *'lc-marker-image-active'*) ok 'content-template page: featured_image_enabled block RENDERS — nothing sets the per-post toggle' ;;
+    *) bad 'content-template page: the featured_image_enabled block is hidden, but nothing on this page sets the per-post toggle. A Content Template has no featured-image setting of its own, so this rule has no source to read here.' ;;
 esac
 
 case "${CT}" in

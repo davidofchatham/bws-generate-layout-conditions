@@ -206,7 +206,7 @@ return array(
 	//
 	// KEY TRAP, and it is B6's shape on a new consumer: `type` must be the
 	// registry slug this plugin registers (`gp_theme_element`, V27 — persisted
-	// data, frozen) and `rule` must be a key of that type's `get_rules()`. Both
+	// data) and `rule` must be a key of that type's `get_rules()`. Both
 	// are plain strings that GB Pro looks up and silently no-ops on when unknown:
 	// `evaluate_single_condition()` returns false for an unregistered type, and
 	// `BWS_GP_Theme_Element_Condition::evaluate()` returns `$match = false` for an
@@ -218,7 +218,7 @@ return array(
 		// The per-post Disable Elements toggle (V21). The author-facing
 		// question: "has the editor switched the featured image off for this post?"
 		'lc-cond-image-active' => array(
-			'post_title' => 'LC: Featured Image Active (post setting)',
+			'post_title' => 'LC: Featured Image Enabled (post setting)',
 			'post_name'  => 'lc-cond-image-active',
 			'gb_conditions' => array(
 				'logic'  => 'OR',
@@ -228,7 +228,7 @@ return array(
 						'conditions' => array(
 							array(
 								'type'     => 'gp_theme_element',
-								'rule'     => 'featured_image_active',
+								'rule'     => 'featured_image_enabled',
 								'operator' => 'is',
 								'value'    => '',
 							),

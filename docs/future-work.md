@@ -14,6 +14,7 @@
 - [Trackers](#trackers)
   - [Test coverage](#test-coverage)
   - [Detection scope](#detection-scope)
+  - [Cleanup](#cleanup)
 - [Closed / retired](#closed--retired)
 - [Maintenance](#maintenance)
 
@@ -84,6 +85,18 @@ Detail home: [#11](../../../issues/11)
 Progress: Not started.
 
 Blocked by: code:a consumer needs the condition  •  Interacts with: —
+
+### Cleanup
+
+#### FW-8 — Remove the Enabled slug upgrade routine
+
+Delete the one-time routine that rewrote the seven `_active` toggle slugs to `_enabled` in saved conditions: `includes/upgrade-enabled-slugs.php`, its require in the plugin bootstrap, its test, its fixture check in `verify.php`, and the `bws_glc_enabled_slugs_migrated` option. It is a shim, not a feature, and the CHANGELOG tells sites to pass through the release that introduced it first.
+
+Detail home: `.scratch/enabled-vocabulary/spec.md`
+
+Progress: Not started.
+
+Blocked by: code:the routine is in a tagged release (`git tag --contains` on the commit that added `includes/upgrade-enabled-slugs.php`), and the release after it is the one that deletes it  •  Interacts with: —
 
 ## Closed / retired
 

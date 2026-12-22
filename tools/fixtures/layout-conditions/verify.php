@@ -508,6 +508,74 @@ if ( ! class_exists( 'GenerateBlocks_Pro_Conditions' ) ) {
 	}
 }
 
+// The one-time slug upgrade (Enabled rename), against REAL GB Pro storage.
+//
+// Seeds a throwaway draft condition post holding the seven OLD slugs plus an
+// entry of another type, clears the flag, runs the routine, and asserts: the old
+// slugs were rewritten through the registered meta path, nothing else in the
+// post moved, the flag is set, and a second run changes nothing. The standing
+// fixtures hold only NEW slugs (the live-registry check above stays strict), so
+// the legacy shape exists only for the lifetime of this block. It does not read
+// hook state, so it is safe ahead of the kill-switch tail of this file.
+if ( ! function_exists( 'bws_glc_upgrade_enabled_slugs' ) || ! post_type_exists( 'gblocks_condition' ) ) {
+	$bad( 'upgrade routine or the gblocks_condition post type is ABSENT — cannot verify the Enabled slug migration' );
+} else {
+	// Calling the routine directly below runs long after init, so also pin the hook that runs it for real.
+	99 === has_action( 'init', 'bws_glc_upgrade_enabled_slugs' )
+		? $ok( 'upgrade: the routine is hooked on init at priority 99' )
+		: $bad( 'upgrade: the routine is NOT hooked on init at priority 99, so it would never run on a real upgrade' );
+
+	$flag_name  = 'bws_glc_enabled_slugs_migrated';
+	$flag_prior = get_option( $flag_name, null );
+	$old_rules  = array_keys( bws_glc_enabled_slug_map() );
+	$legacy     = array( 'logic' => 'OR', 'groups' => array( array( 'logic' => 'AND', 'conditions' => array() ) ) );
+
+	foreach ( $old_rules as $old_rule ) {
+		$legacy['groups'][0]['conditions'][] = array( 'type' => 'gp_theme_element', 'rule' => $old_rule, 'operator' => 'is_not', 'value' => '' );
+	}
+	// Left alone on purpose: another type carrying an old-looking slug, and the slot rule.
+	$legacy['groups'][0]['conditions'][] = array( 'type' => 'gp_theme_sidebar', 'rule' => 'header_active', 'operator' => 'is', 'value' => '' );
+	$legacy['groups'][0]['conditions'][] = array( 'type' => 'gp_theme_element', 'rule' => 'featured_image_slot_active', 'operator' => 'is', 'value' => '' );
+
+	$tmp_id = wp_insert_post( array( 'post_type' => 'gblocks_condition', 'post_status' => 'draft', 'post_title' => 'LC: legacy slug migration probe' ) );
+	update_post_meta( $tmp_id, '_gb_conditions', $legacy );
+	delete_option( $flag_name );
+
+	bws_glc_upgrade_enabled_slugs();
+
+	$after_first = get_post_meta( $tmp_id, '_gb_conditions', true );
+	$rows        = $after_first['groups'][0]['conditions'] ?? array();
+	$expected    = array_merge( array_values( bws_glc_enabled_slug_map() ), array( 'header_active', 'featured_image_slot_active' ) );
+
+	$expected === wp_list_pluck( $rows, 'rule' )
+		? $ok( 'upgrade: the seven old slugs were rewritten in stored GB Pro conditions; other-type and slot entries untouched' )
+		: $bad( 'upgrade: stored rules after the routine were ' . wp_json_encode( wp_list_pluck( $rows, 'rule' ) ) . ', expected ' . wp_json_encode( $expected ) );
+
+	$only_rules_changed = true;
+	foreach ( $rows as $i => $row ) {
+		unset( $row['rule'] );
+		$orig = $legacy['groups'][0]['conditions'][ $i ];
+		unset( $orig['rule'] );
+		$only_rules_changed = $only_rules_changed && $row === $orig;
+	}
+	$only_rules_changed
+		? $ok( 'upgrade: only the rule slug changed; type, operator, and value are as seeded' )
+		: $bad( 'upgrade: something besides the rule slug changed in the stored condition' );
+
+	get_option( $flag_name )
+		? $ok( 'upgrade: the one-time flag is set after a full pass' )
+		: $bad( 'upgrade: the one-time flag is NOT set after the routine ran' );
+
+	delete_option( $flag_name );
+	bws_glc_upgrade_enabled_slugs();
+	get_post_meta( $tmp_id, '_gb_conditions', true ) === $after_first
+		? $ok( 'upgrade: a second run changes nothing (idempotent)' )
+		: $bad( 'upgrade: a second run changed the stored condition' );
+
+	wp_delete_post( $tmp_id, true );
+	null === $flag_prior ? delete_option( $flag_name ) : update_option( $flag_name, $flag_prior );
+}
+
 // The block attributes actually carry the condition IDs.
 //
 // The failure this catches is the one that fails GREEN in every direction: an
